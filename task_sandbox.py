@@ -133,20 +133,25 @@ def verify(raw):
             try:
                 code = proc.wait(timeout=MAX_WALL_SECONDS)
             except subprocess.TimeoutExpired:
-                os.killpg(proc.pid, signal.SIGKILL)
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
                 proc.wait()
                 return {'status': 'failed', 'reason': 'timeout',
-                        'executed_in_sandbox': True, 'tests_executed': False}
+                        'executed_in_sandbox': False, 'tests_executed': False,
+                        'note': 'No complete oracle result; execution state is unverified'}
         output = out_path.read_bytes()[:MAX_OUTPUT_BYTES+1]
         if code != 0 or len(output) > MAX_OUTPUT_BYTES:
             return {'status': 'failed', 'reason': 'candidate_or_sandbox_exit',
-                    'exit_code': code, 'executed_in_sandbox': True,
-                    'tests_executed': False}
+                    'exit_code': code, 'executed_in_sandbox': False,
+                    'tests_executed': False,
+                    'note': 'No complete oracle result; execution state is unverified'}
         try:
             result = json.loads(output)
         except (UnicodeError, ValueError):
             return {'status': 'failed', 'reason': 'invalid_oracle_output',
-                    'executed_in_sandbox': True, 'tests_executed': False}
+                    'executed_in_sandbox': False, 'tests_executed': False}
         if (not isinstance(result,dict) or set(result) != {
                 'schema','total_cases','failed_cases','examples','all_passed'}
                 or type(result['schema']) is not int or result['schema'] != 1
@@ -155,10 +160,10 @@ def verify(raw):
                 or not isinstance(result['examples'],list) or len(result['examples']) > 12
                 or type(result['all_passed']) is not bool):
             return {'status': 'failed', 'reason': 'invalid_oracle_report',
-                    'executed_in_sandbox': True, 'tests_executed': False}
+                    'executed_in_sandbox': False, 'tests_executed': False}
         if result['all_passed'] != (result['failed_cases'] == 0):
             return {'status': 'failed', 'reason': 'inconsistent_oracle_report',
-                    'executed_in_sandbox': True, 'tests_executed': False}
+                    'executed_in_sandbox': False, 'tests_executed': False}
         return {'status':'passed' if result['all_passed'] else 'failed',
                 'reason':'independent_cases',
                 'total_cases':result['total_cases'],
