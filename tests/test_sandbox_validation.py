@@ -21,6 +21,15 @@ ORIGINAL = Path(__file__).parent / 'fixtures' / 'task001-original.json'
 
 class SandboxValidationTests(unittest.TestCase):
 
+    def test_trusted_probe_child_compiles_before_launch(self):
+        # In earlier code a literal backslash-n slipped outside a Python
+        # string. The mock-launch CI tests missed the resulting SyntaxError.
+        # Parse the exact script that the real Bubblewrap will execute.
+        child = Path(probe.__file__).with_name('sandbox_probe_child.py')
+        source = child.read_text(encoding='utf-8')
+        self.assertIn('environment_diagnostics', source)
+        compile(source, str(child), 'exec')
+
     def test_reviewed_reference_fixture_passes_structural_screening_only(self):
         response, model = tasks.read_response_file(str(REFERENCE.resolve()))
         self.assertEqual(model, MODEL)
