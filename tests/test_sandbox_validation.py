@@ -133,6 +133,50 @@ class SandboxValidationTests(unittest.TestCase):
             with self.assertRaisesRegex(sandbox.SandboxError, 'invalid schema'):
                 probe.check(confirmed=True)
 
+    def test_extra_environment_key_is_reported_without_value_or_approval(self):
+        checks = {key: True for key in probe.CHECKS}
+        checks['clean_environment'] = False
+        result = self._run_mocked({'schema': 1, 'checks': checks,
+                                   'environment_diagnostics': {
+                                       'unexpected_names': ['LC_CTYPE'],
+                                       'missing_names': []}})
+        self.assertEqual(result['status'], 'failed')
+        self.assertEqual(result['checks_passed'], len(probe.CHECKS)-1)
+        self.assertEqual(result['environment_diagnostics']['unexpected_names'],
+                         ['LC_CTYPE'])
+        self.assertNotIn('C.UTF-8', json.dumps(result))
+
+    def test_untrusted_environment_key_diagnostic_rejected(self):
+        checks = {key: True for key in probe.CHECKS}
+        checks['clean_environment'] = False
+        preflight = ('/usr/bin/bwrap', '/usr/bin/python3.12',
+                     Path('/usr/local/probe-oracle.py'))
+        with patch('sandbox_probe.sandbox.preflight',
+                   return_value=preflight), \
+             patch('sandbox_probe.subprocess.Popen',
+                   side_effect=self._mock_launch({
+                       'schema': 1, 'checks': checks,
+                       'environment_diagnostics': {
+                           'unexpected_names': ['SECRET=value'], 'missing_names': []}})):
+            with self.assertRaisesRegex(sandbox.SandboxError,
+                                        'environment diagnostic invalid'):
+                probe.check(confirmed=True)
+
+    def test_unequal_diagnostic_and_success_is_rejected(self):
+        checks = {key: True for key in probe.CHECKS}
+        preflight = ('/usr/bin/bwrap', '/usr/bin/python3.12',
+                     Path('/usr/local/probe-oracle.py'))
+        with patch('sandbox_probe.sandbox.preflight',
+                   return_value=preflight), \
+             patch('sandbox_probe.subprocess.Popen',
+                   side_effect=self._mock_launch({
+                       'schema': 1, 'checks': checks,
+                       'environment_diagnostics': {
+                           'unexpected_names': ['LC_CTYPE'], 'missing_names': []}})):
+            with self.assertRaisesRegex(sandbox.SandboxError,
+                                        'Contradictory environment'):
+                probe.check(confirmed=True)
+
     def test_cli_sandbox_check_is_opt_in(self):
         with tempfile.TemporaryDirectory() as root, \
              patch('sys.stdout',io.StringIO()), \
