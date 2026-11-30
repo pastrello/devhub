@@ -6,7 +6,7 @@ umask 077
 mode=$1
 case "$mode" in --check|--install|--rollback) ;; *) exit 2 ;; esac
 if [[ $mode == --install ]]; then
-  echo 'Experimental 0.1.8-lab: system install disabled; test from checkout only.' >&2
+  echo 'Experimental 0.1.8-lab: system installation disabled; test from checkout only.' >&2
   exit 2
 fi
 cd -- "$(dirname -- "$0")"
