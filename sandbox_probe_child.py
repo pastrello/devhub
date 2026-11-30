@@ -25,6 +25,29 @@ EXPECTED_CHECKS = (
     'resource_limits_applied', 'clean_environment', 'workdir_isolated',
 )
 
+EXPECTED_ENV = {
+    'HOME': '/nonexistent',
+    'LANG': 'C.UTF-8',
+    'PYTHONDONTWRITEBYTECODE': '1',
+    'PWD': '/work',
+}
+
+def check_environment(environ):
+    """Check allowed keys AND exact values; report only names, never values."""
+    observed = dict(environ)
+    expected_keys = set(EXPECTED_ENV)
+    observed_keys = set(observed)
+    diagnostics = {
+        'unexpected_names': sorted(observed_keys - expected_keys)[:16],
+        'missing_names': sorted(expected_keys - observed_keys)[:16],
+        'wrong_value_names': sorted(
+            name for name in (observed_keys & expected_keys)
+            if observed[name] != EXPECTED_ENV[name]
+        )[:16],
+    }
+    ok = not any(diagnostics.values())
+    return ok, diagnostics
+
 def main():
     if len(sys.argv) != 5:
         raise RuntimeError('trusted probe requires four launch arguments')
@@ -69,15 +92,7 @@ def main():
         resource.getrlimit(getattr(resource, name))[0] == value
         for name, value in LIMITS.items()
     )
-    expected_environment = {'HOME', 'LANG', 'PYTHONDONTWRITEBYTECODE'}
-    actual_environment = set(os.environ)
-    environment_ok = actual_environment == expected_environment
-    # Emit variable *names* only, never values, to diagnose locale/runtime additions.
-    # This is not an exception to the strict clean_environment requirement.
-    environment_diagnostics = {
-        'unexpected_names': sorted(actual_environment - expected_environment)[:16],
-        'missing_names': sorted(expected_environment - actual_environment)[:16],
-    }
+    environment_ok, environment_diagnostics = check_environment(os.environ)
     checks = {
         'host_sentinel_hidden': host_sentinel_hidden,
         'host_etc_hidden': host_etc_hidden,
