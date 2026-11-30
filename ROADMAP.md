@@ -143,3 +143,11 @@ Não solicitar novos LXCs, GPU extra ou alteração Proxmox enquanto houver some
 - [ ] Verify independent oracle on both the original failing answer and a correct candidate in an actual sandbox.
 - [ ] Approve expansion to additional task profiles only after isolated code evaluation has been shown safe.
 - [ ] Approval workflow before Git changes, task retries and multi-worker scheduling.
+
+### Homologação da suíte Task Sandbox — IA-01 (30/11/2026)
+
+- [x] Suíte Python3.12 `unittest discover -s tests -v` no Rocky IA-01: **147 testes, OK**, segundo retorno do operador (1,322s).
+- [x] GitHub Actions run #243: 147 testes aprovados.
+- [ ] Conferir de forma não invasiva se `/usr/bin/bwrap` existe, é confiável/não-setuid e se usuário `devhub` possui suporte a user namespaces no LXC.
+- [ ] Validar isolamento real do bubblewrap, incluindo acesso indevido a rede e arquivos, antes de executar código gerado.
+- [ ] Validar caso original incorreto e referência correta dentro do sandbox; aprovação humana permanece mandatória.
