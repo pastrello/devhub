@@ -207,3 +207,12 @@ Não solicitar novos LXCs, GPU extra ou alteração Proxmox enquanto houver some
 - [ ] Probe de contenção 13/13: **12/13 observados**, única falha `clean_environment`; **não considerar concluído**.
 - [ ] Diagnosticar somente os nomes de variáveis inesperadas/ausentes, preservando falha fechada e sem reconfigurar Proxmox.
 - [ ] Depois de resolver ambiente, auditar integridade do oracle separado do código candidato, e testar segurança contra comportamentos adversariais sem segredos.
+
+
+### Contenção — diferença de ambiente identificada (30/11/2026)
+
+- [x] Diagnóstico real: `clean_environment=false` decorre de **`PWD` como única variável inesperada** (12/13; todas as demais proteções observadas).
+- [x] Código revisado para fixar explicitamente `PWD=/work` no Bubblewrap e conferir *nomes e valores exatos* de 4 variáveis, sem exceções abertas.
+- [x] Regressões para valores e nomes de ambiente ausentes/alterados, sem reportar conteúdo de variáveis.
+- [ ] Confirmar nova suíte CI e repetição `sandbox-check` no IA-01: alvo 13/13.
+- [ ] Segregar oracle de código não confiável em processo separado; continuar proibindo execução irrestrita e integração Git automática.
