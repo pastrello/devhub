@@ -106,3 +106,13 @@ GitHub Actions run #161 (commit `5249948a`) concluído com sucesso no Ubuntu/Pyt
 - Test fixture with actual Qwen response plus unit/CLI regression tests.
 - Success of static screening is pending human review; sandbox, Git edits and remote execution are out of scope.
 - Operational DevHub 0.1.5.1 unchanged; no deployment or new services.
+
+
+## Experimental 0.1.8-lab — gated functional Task Manager verification
+
+- Optional \`tasks verify --confirm-untrusted-execution\` with bubblewrap-only Linux execution, no unsandboxed fallback.
+- Independent deterministic worker-ID oracle with bounded adversarial inputs and structured report.
+- Separate static, functional, and human-review states; no automatic acceptance, Git edits or cloud routing.
+- Non-root and namespaces required, with readonly mounts, no host network/GPU, resource/time limits.
+- Experimental installers refuse installation; operational DevHub 0.1.5.1 remains unchanged.
+- CI and Rocky LXC actual sandbox execution still pending at the time of code publication.
