@@ -5,6 +5,7 @@ No privilege escalation, network configuration, package installation or bypass.
 """
 import json
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -112,18 +113,36 @@ def check(*, confirmed=False):
             report = json.loads(raw)
         except (UnicodeError, ValueError) as exc:
             raise sandbox.SandboxError('Containment probe result malformed') from exc
-        if (not isinstance(report, dict) or set(report) != {'schema','checks'}
+        valid_fields = ({'schema', 'checks'},
+                        {'schema', 'checks', 'environment_diagnostics'})
+        if (not isinstance(report, dict)
+                or set(report) not in valid_fields
                 or type(report['schema']) is not int or report['schema'] != 1
                 or not isinstance(report['checks'], dict)
                 or set(report['checks']) != CHECKS
                 or any(type(value) is not bool for value in report['checks'].values())):
             raise sandbox.SandboxError('Containment probe invalid schema')
+        diagnostics = report.get('environment_diagnostics')
+        if diagnostics is not None:
+            if (not isinstance(diagnostics, dict)
+                    or set(diagnostics) != {'unexpected_names', 'missing_names'}):
+                raise sandbox.SandboxError('Containment environment diagnostic invalid')
+            for names in diagnostics.values():
+                if (not isinstance(names, list) or len(names) > 16
+                        or any(not isinstance(name, str) or
+                               not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,63}', name)
+                               for name in names)):
+                    raise sandbox.SandboxError('Containment environment diagnostic invalid')
+            if report['checks']['clean_environment'] and any(diagnostics.values()):
+                raise sandbox.SandboxError('Contradictory environment diagnostic report')
+        
         return {
             'status': 'passed' if all(report['checks'].values()) else 'failed',
             'scope': 'non_destructive_namespace_smoke_test',
             'checks': report['checks'],
             'checks_total': len(CHECKS),
             'checks_passed': sum(report['checks'].values()),
+            'environment_diagnostics': diagnostics,
             'generated_code_executed': False,
             'warning': 'Smoke checks do not prove resistance to sandbox escape or malicious code.',
         }
