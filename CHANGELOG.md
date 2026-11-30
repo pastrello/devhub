@@ -110,7 +110,7 @@ GitHub Actions run #161 (commit `5249948a`) concluído com sucesso no Ubuntu/Pyt
 
 ## Experimental 0.1.8-lab — gated functional Task Manager verification
 
-- Optional \`tasks verify --confirm-untrusted-execution\` with bubblewrap-only Linux execution, no unsandboxed fallback.
+- Optional `tasks verify --confirm-untrusted-execution` with bubblewrap-only Linux execution, no unsandboxed fallback.
 - Independent deterministic worker-ID oracle with bounded adversarial inputs and structured report.
 - Separate static, functional, and human-review states; no automatic acceptance, Git edits or cloud routing.
 - Non-root and namespaces required, with readonly mounts, no host network/GPU, resource/time limits.
