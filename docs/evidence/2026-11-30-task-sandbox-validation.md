@@ -55,3 +55,12 @@ O operador também importou a fixture de referência escrita/revisada (não gera
 Modificado `sandbox_probe_child.py` para retornar **apenas nomes** das variáveis inesperadas e ausentes (`environment_diagnostics`), sem expor valores, truncados a 16 nomes por categoria. `sandbox_probe.py` valida esses nomes e o relatório. **`clean_environment` continuará false enquanto houver diferença; nenhuma exceção ou bypass automático foi incluído.** Após CI, repetir somente `tasks sandbox-check` como devhub, usando estado temporário, coletar `unexpected_names` e `missing_names`; investigar antes de aceitar 13/13.
 
 **Bloqueio principal:** oracle/candidato ainda compartilham processo Python, permitindo potencial adulteração por código hostil. Manter PR #13 draft, sem instalar release, código arbitrário, commits automáticos, novas capacidades ou novos contêineres.
+
+
+### Correção de bug no probe real (30/11/2026)
+
+Após atualizar a branch para incluir `environment_diagnostics`, o operador obteve **15/15 testes de `test_sandbox_validation.py` aprovados**, mas `tasks sandbox-check --confirm-isolation-probe` passou a retornar repetidamente `{"status":"error","reason":"Bubblewrap containment probe failed closed"}`. A revisão do exato `sandbox_probe_child.py` em GitHub identificou **dois textos literais `\\n` fora de string** na instrução `print(json.dumps(...))`, causando `SyntaxError` antes da emissão do relatório. O subprocesso terminou com exit code não-zero e o supervisor recusou interpretar resultado, conforme política fail-closed.
+
+Correção aplicada: reescrita da instrução `print(json.dumps(...))` em uma linha sintaticamente válida; adicionado teste `test_trusted_probe_child_compiles_before_launch` que chama `compile(source, filename, 'exec')` sobre o **arquivo realmente usado no namespace**, sem executar o programa. Isso cobre uma lacuna dos testes anteriores, que simulavam `Popen` e não compilavam o filho. A falha original `clean_environment=false` **continua sem explicação** e será diagnosticada por listas de nomes `environment_diagnostics.unexpected_names` e `missing_names` depois de confirmação CI e novo teste no IA-01.
+
+Nenhuma mudança em Bubblewrap, sysctl, permissões, regras de isolamento, LXC ou sistema operacional. Não interpretar esse bug de sintaxe como prova de falha de namespace.
