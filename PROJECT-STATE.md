@@ -140,3 +140,10 @@ GitHub Actions run #192 / ID `45104026687` concluiu com **132 testes OK**, inclu
 ## 0.1.8-lab — Gated functional testing (branch only)
 
 O operador solicitou prosseguir após a Fase 1 do Task Manager; implementada em `feat/task-sandbox-gated-0.1.8`, derivada de `feat/task-manager-0.1.7-lab`. A versão operacional no IA-01 continua **0.1.5.1**; nenhuma instalação foi realizada. Novo módulo `task_sandbox.py` somente com `bubblewrap` e isolamento Linux, `task_sandbox_oracle.py` com casos funcionais adversariais independentes e comando `tasks verify ID --confirm-untrusted-execution`. O estado funcional é separado de status do provedor, análise estática e aprovação humana. Sem bwrap, com root, ou quando namespaces falharem, nenhuma execução desprotegida é permitida; status inconclusivo não é aceitação. A branch bloqueia instaladores para impedir substituição acidental da versão operacional. Código e testes estão no PR #12, **homologação real do sandbox no IA-01 pendente**. O único LXC continua IA-01; não foram criados serviços, portas, certificados ou alterações de kernel.
+
+
+### CI confirmado — Task Manager 0.1.8-lab
+
+GitHub Actions `tests` run **#239 / 46346108070** (commit `278e5809ce96e6365fa3076279ea5d442c84afe2`) terminou com **147 testes OK** no runner Ubuntu/Python 3.12, incluindo **15 casos de `test_task_sandbox`** que testam fail-closed, bloqueio de root e de binário bwrap falso no PATH, comando com namespaces obrigatórios, validação de relatório, estados e recusa dos instaladores experimentais. `bash -n` dos instaladores também passou. Evidência: `docs/evidence/2026-11-30-task-sandbox-ci.md`.
+
+**Ainda não houve execução real de código gerado dentro de bubblewrap no IA-01 ou no CI.** Os testes usam mocks para o subprocesso e não comprovam isolamento real contra código hostil. Em caso de falha do namespace no LXC, manter bloqueio; não habilitar privilégios. IA-01 é o único laboratório, e DevHub global permanece em 0.1.5.1.
