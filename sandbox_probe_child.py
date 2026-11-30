@@ -66,7 +66,7 @@ def main():
         pass
 
     limits_ok = all(
-        getattr(resource, name) and resource.getrlimit(getattr(resource, name))[0] <= value
+        resource.getrlimit(getattr(resource, name))[0] <= value
         for name, value in LIMITS.items()
     )
     environment_ok = set(os.environ) == {'HOME', 'LANG', 'PYTHONDONTWRITEBYTECODE'}
