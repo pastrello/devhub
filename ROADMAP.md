@@ -177,3 +177,53 @@ Não solicitar novos LXCs, GPU extra ou alteração Proxmox enquanto houver some
 - [ ] Testar contenção de arquivos, rede, processos e recursos com fixtures adversariais em laboratório sem segredos.
 - [ ] Rodar oracle funcional contra implementação correta de referência e verificar status `functional_passed_review_required`.
 - [ ] Revisar defesa contra escapes e modos de falha do sandbox; não promover PR #12 para produção enquanto persistirem lacunas.
+
+
+## 0.1.9-lab — validação positiva e smoke de contenção (PR #13)
+
+- [x] Fixture positiva **revisada e não gerada por IA** para `validate_worker_id`.
+- [x] Comando `tasks sandbox-check --confirm-isolation-probe` que executa apenas programa de diagnóstico confiável em Bubblewrap, com as mesmas opções do verificador.
+- [x] Controle positivo de socket de loopback do host antes de testar isolamento da rede; sentinela privada temporária de arquivo.
+- [x] Verificações de UID, PID, capabilities, RLIMIT, ambiente e diretórios do host não montados.
+- [x] Testes unitários da estrutura do comando, autorização, parsing de relatório e fixture de referência.
+- [ ] Confirmar GitHub Actions nesta branch.
+- [ ] Confirmar 13/13 checks de contenção com Bubblewrap real no IA-01.
+- [ ] Confirmar `141/141` casos no IA-01 para referência positiva e estado `functional_passed_review_required`.
+- [ ] Segregar oracle e código não confiável em processos diferentes, evitando manipulação/forja de relatório pelo código gerado.
+- [ ] Adicionar provas de isolamento sob comportamentos adversariais controlados; revisão formal de segurança antes de qualquer tarefa ou commit autônomo.
+
+
+### Evidência CI de 0.1.9-lab
+
+- [x] GitHub Actions `tests` run #282, Python 3.12: **159 testes OK**, incluindo 12 testes novos de fixture positiva e prova de contenção.
+- [ ] Homologar `tasks sandbox-check --confirm-isolation-probe` como usuário devhub no IA-01: objetivo 13/13.
+- [ ] Homologar `tasks verify task-ref-001 --confirm-untrusted-execution` com fixture revisada: objetivo 141/141 e revisão humana obrigatória.
+
+
+### Resultados reais 0.1.9-lab (30/11/2026)
+
+- [x] Suíte inteira no IA-01: **159 testes, OK**.
+- [x] Referência correta revisada `task-ref-001` executada no Bubblewrap: **141/141 casos, nenhuma falha**, triagem estática aprovada e `functional_passed_review_required`.
+- [ ] Probe de contenção 13/13: **12/13 observados**, única falha `clean_environment`; **não considerar concluído**.
+- [ ] Diagnosticar somente os nomes de variáveis inesperadas/ausentes, preservando falha fechada e sem reconfigurar Proxmox.
+- [ ] Depois de resolver ambiente, auditar integridade do oracle separado do código candidato, e testar segurança contra comportamentos adversariais sem segredos.
+
+
+### Contenção — diferença de ambiente identificada (30/11/2026)
+
+- [x] Diagnóstico real: `clean_environment=false` decorre de **`PWD` como única variável inesperada** (12/13; todas as demais proteções observadas).
+- [x] Código revisado para fixar explicitamente `PWD=/work` no Bubblewrap e conferir *nomes e valores exatos* de 4 variáveis, sem exceções abertas.
+- [x] Regressões para valores e nomes de ambiente ausentes/alterados, sem reportar conteúdo de variáveis.
+- [ ] Confirmar nova suíte CI e repetição `sandbox-check` no IA-01: alvo 13/13.
+- [ ] Segregar oracle de código não confiável em processo separado; continuar proibindo execução irrestrita e integração Git automática.
+
+
+### Homologação da prova de contenção no IA-01 (30/11/2026)
+
+- [x] Suite do módulo `test_sandbox_validation.py`: **20/20 testes OK** no LXC Rocky IA-01, após correção do contrato de `PWD=/work`.
+- [x] Smoke real `tasks sandbox-check` como `devhub`: **13/13 verificações aprovadas**, `status=passed`, `clean_environment=true`, listas de nomes divergentes vazias.
+- [x] CI da mesma correção: GitHub Actions #321 com **167 testes OK**.
+- [x] Teste de referência de código correto em Bubblewrap: 141 casos, zero falhas, revisão humana pendente.
+- [ ] Segregar oracle/avaliador e código gerado em processos independentes com julgamento fora do processo não confiável.
+- [ ] Validar robustez contra execução adversarial, adulteração de saída, subprocessos, arquivos, rede e limites, sob laboratório supervisionado.
+- [ ] Revisar limites do namespace e ameaças do kernel; não tratar smoke como homologação para execução arbitrária nem promover PRs experimentais sem auditoria.

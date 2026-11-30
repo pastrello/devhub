@@ -102,6 +102,8 @@ def command(bwrap, python, workdir):
             '--setenv', 'HOME', '/nonexistent',
             '--setenv', 'PYTHONDONTWRITEBYTECODE', '1',
             '--setenv', 'LANG', 'C.UTF-8',
+            # Stable, explicit cwd environment; never inherit host PWD.
+            '--setenv', 'PWD', '/work',
             *_linux_runtime_mounts(),
             '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp',
             '--ro-bind', str(workdir), '/work',

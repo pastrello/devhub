@@ -456,3 +456,90 @@ runuser -u devhub -- /usr/bin/python3.12 /software/devhub/devhub.py \
 A resposta original do Qwen deve reprovar nos testes independentes **se** o mecanismo de isolamento funcionar. Se o ambiente não permitir o sandbox, a operação falhará fechada, sem executar o código gerado. Para examinar o resultado, use `runuser -u devhub -- /usr/bin/python3.12 /software/devhub/devhub.py --state "$LAB" tasks show task-001`.
 
 **Nenhum pacote é instalado por esses comandos**, salvo quando o administrador decida provisionar `bubblewrap` separadamente e mediante análise das restrições do LXC. Recomendamos manter a branch apenas para testes unitários até o isolamento real ser homologado, inclusive contra arquivos, subprocessos, rede e escalonamento de privilégios. Não executamos testes funcionais no IA-01 a partir do GitHub.
+
+
+## 0.1.9-lab — teste positivo e checagem de contenção (PR #13)
+
+Esta etapa mantém o IA-01 como **único laboratório**, sem alteração no DevHub operacional 0.1.5.1. A branch `feat/task-sandbox-validation-0.1.9` apresenta dois testes complementares e independentes.
+
+**Prova de contenção:** `tasks sandbox-check --confirm-isolation-probe` inicia um programa inofensivo e previamente revisado no mesmo Bubblewrap utilizado pela Tarefa #001. Ele verifica 13 propriedades: sentinela temporária do host invisível, diretórios privados do host e GPU não montados, loopback do host inacessível, processo pai do host oculto, PID interno, UID não-root, ausência de capabilities efetivas, limites RLIMIT, ambiente limpo e `/work`. O teste não lê segredos reais nem executa código do modelo. **Passar nos checks não é uma garantia de segurança contra exploits de kernel ou contra programa malicioso.**
+
+**Teste positivo de funcionalidade:** `tests/fixtures/task001-reference.json` contém uma implementação **escrita para o laboratório, não produzida pelo Qwen**, que deve passar nos 141 casos independentes de IDs de workers. O status máximo é `functional_passed_review_required`, sem aprovação automática.
+
+### Primeiro, apenas testes automatizados
+
+```bash
+cd /software/devhub
+git fetch origin
+git switch feat/task-sandbox-validation-0.1.9
+git pull --ff-only
+python3.12 -m unittest discover -s tests -p 'test_sandbox_validation.py' -v
+python3.12 -m unittest discover -s tests -v
+```
+
+### Depois, prova de isolamento real — laboratório, como devhub
+
+```bash
+cd /software/devhub
+LAB=$(mktemp -d /tmp/devhub-tasklab.XXXXXXXX)
+chown devhub:devhub "$LAB"
+chmod 700 "$LAB"
+
+runuser -u devhub -- /usr/bin/python3.12 /software/devhub/devhub.py \
+  --state "$LAB" tasks sandbox-check --confirm-isolation-probe
+```
+
+Resultado esperado: `status: passed`, `checks_total: 13`, `checks_passed: 13`, `generated_code_executed: false`. Se houver falhas, **pare e examine o relatório**; não modifique sysctl, capacidades, LXC, permissões, usuários ou configurações do Proxmox para contornar a proteção.
+
+### Por último, teste positivo conhecido
+
+Somente depois do smoke test aprovado:
+
+```bash
+runuser -u devhub -- /usr/bin/python3.12 /software/devhub/devhub.py \
+  --state "$LAB" tasks create --id task-ref-001 --model qwen2.5-coder:3b
+
+runuser -u devhub -- /usr/bin/python3.12 /software/devhub/devhub.py \
+  --state "$LAB" tasks evaluate task-ref-001 \
+  --response-file /software/devhub/tests/fixtures/task001-reference.json
+
+runuser -u devhub -- /usr/bin/python3.12 /software/devhub/devhub.py \
+  --state "$LAB" tasks verify task-ref-001 --confirm-untrusted-execution
+```
+
+Resultado esperado da referência: `static_passed_review_required` seguido de `functional_status: passed`, `failed_cases: 0`, `tests_executed: true`, `acceptance_status: functional_passed_review_required`, `human_review_required: true`. `provider_status: not_checked` é normal: a referência foi importada e nenhuma IA foi chamada.
+
+**Segurança:** não execute o instalador nesta branch experimental, nem altere o Ollama, GPU ou kernel do LXC. O oracle funcional ainda compartilha um processo com o módulo do candidato; código realmente hostil pode tentar forjar o relatório. Portanto, só execute **fixtures conhecidas/revisadas** até segregarmos completamente executor e avaliador. O sandbox limita o processo, mas não deve ser considerado ambiente de produção.
+
+
+### Atenção — prova de isolamento 12/13 no IA-01
+
+Em 30/11/2026, o IA-01 passou **159 testes** e a fixture revisada correta obteve **141 casos funcionais aprovados, sem falhas**, permanecendo `functional_passed_review_required`. Entretanto, o probe de isolamento retornou **12/13** porque `clean_environment=false`. **Ainda não homologar sandbox para código arbitrário**.
+
+O PR #13 inclui diagnóstico atualizado que informa apenas `environment_diagnostics.unexpected_names` e `environment_diagnostics.missing_names`, sem valores. Após atualizar o checkout e confirmar CI, repetir apenas:
+
+```bash
+cd /software/devhub
+git pull --ff-only
+runuser -u devhub -- /usr/bin/python3.12 /software/devhub/devhub.py \
+  --state "$LAB" tasks sandbox-check --confirm-isolation-probe
+```
+
+A falha deve continuar produzindo saída não-zero. Não aceitar `LC_CTYPE` ou qualquer outra variável como exceção até confirmar a origem e revisar a política. Não instalar ou alterar o contêiner para contornar o check.
+
+
+### Ajuste seguro de PWD no probe experimental
+
+O IA-01 demonstrou 12/13 verificações aprovadas e relatou apenas o nome `PWD` como variável adicional. O Bubblewrap experimental agora fixa `PWD=/work` e o probe exige exatamente quatro pares chave/valor: `HOME=/nonexistent`, `LANG=C.UTF-8`, `PYTHONDONTWRITEBYTECODE=1` e `PWD=/work`. Qualquer variável extra, ausente ou valor diferente reprova. O relatório lista apenas nomes de divergências, incluindo `wrong_value_names`.
+
+Após CI, execute novamente **somente a prova confiável de isolamento**, não o código da IA:
+
+```bash
+cd /software/devhub
+git pull --ff-only
+python3.12 -m unittest discover -s tests -p 'test_sandbox_validation.py' -v
+runuser -u devhub -- /usr/bin/python3.12 /software/devhub/devhub.py \
+  --state "$LAB" tasks sandbox-check --confirm-isolation-probe
+```
+
+Esperado: `checks_passed=13` e `clean_environment=true`, condicionado ao resultado real do IA-01. Sem homologação de execução arbitrária: o oracle ainda compartilha o processo com o candidato; manter revisão humana e PR experimental.

@@ -116,3 +116,12 @@ GitHub Actions run #161 (commit `5249948a`) concluído com sucesso no Ubuntu/Pyt
 - Non-root and namespaces required, with readonly mounts, no host network/GPU, resource/time limits.
 - Experimental installers refuse installation; operational DevHub 0.1.5.1 remains unchanged.
 - CI and Rocky LXC actual sandbox execution still pending at the time of code publication.
+
+
+## Experimental 0.1.9-lab — positive fixture and containment smoke probe
+
+- Added reviewed `tests/fixtures/task001-reference.json` for expected 141/141 positive functional cases (operator test pending).
+- Added `tasks sandbox-check --confirm-isolation-probe`: trusted Bubblewrap probe checks 13 containment properties with no model-generated Python.
+- Added regression tests for CLI authorization, reference fixture, namespace command reuse and smoke-report validation.
+- Documented oracle-integrity risk: candidate and evaluation share interpreter; passing report is not authoritative against malicious output.
+- No deployment, model installation, cloud usage, system-level changes or autonomous Git writes.

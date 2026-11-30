@@ -12,11 +12,12 @@ import ollama_registry as rg
 import local_worker as lw
 import worker_registry as wr
 import task_manager as tm
+import sandbox_probe as sp
 from datetime import datetime, timezone, timedelta
 from urllib.parse import urlsplit
 from urllib import request, error, parse
 
-VERSION = '0.1.8-lab'
+VERSION = '0.1.9-lab'
 CLI = {'codex': 'codex', 'claude': 'claude', 'antigravity': 'agy', 'kiro': 'kiro-cli', 'opencode': 'opencode'}
 CLOUD = ('deepseek', 'openrouter', 'openai-api', 'anthropic-api', 'gemini-api')
 
@@ -203,6 +204,8 @@ def configure_engine_parsers(sub):
     verify_task = tsub.add_parser('verify', help='Opt-in bubblewrap-only functional tests')
     verify_task.add_argument('task_id')
     verify_task.add_argument('--confirm-untrusted-execution', action='store_true')
+    sandbox_check = tsub.add_parser('sandbox-check', help='Trusted, harmless isolation smoke test')
+    sandbox_check.add_argument('--confirm-isolation-probe', action='store_true')
 
 
 def manage(a, ollama, state):
@@ -218,6 +221,8 @@ def manage(a, ollama, state):
         if a.task_command == 'verify':
             return tm.verify(state, a.task_id,
                              confirm_untrusted_execution=a.confirm_untrusted_execution)
+        if a.task_command == 'sandbox-check':
+            return sp.check(confirmed=a.confirm_isolation_probe)
         if a.task_command == 'run':
             return tm.run(state, ollama, a.task_id,
                           approved=a.approve_local, trust_local_endpoint=a.trust_local_endpoint)
@@ -502,10 +507,14 @@ def main(argv=None):
         audit_status = result_status if isinstance(result_status, str) else 'ok'
         state.event(action, audit_status)
         print(json.dumps(out, ensure_ascii=False, indent=2))
+        # The containment probe is a hard safety gate: a failed check must
+        # produce a nonzero process exit, not just a warning in JSON.
+        if a.cmd == 'tasks' and getattr(a, 'task_command', None) == 'sandbox-check':
+            return 0 if audit_status == 'passed' else 2
         return 0 if audit_status not in ('blocked','review') else 2
-    except (OSError, ValueError, KeyError, TypeError, Blocked, oc.CatalogError, rg.RegistryError, lw.WorkerError, wr.WorkerRegistryError, tm.TaskError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, Blocked, oc.CatalogError, rg.RegistryError, lw.WorkerError, wr.WorkerRegistryError, tm.TaskError, sp.sandbox.SandboxError) as exc:
         state.event(action, 'blocked' if isinstance(exc, Blocked) else 'error')
-        print(json.dumps({'status':'error','reason': str(exc) if isinstance(exc, (Blocked, oc.CatalogError, rg.RegistryError, lw.WorkerError, wr.WorkerRegistryError, tm.TaskError)) else type(exc).__name__}), file=sys.stderr)
+        print(json.dumps({'status':'error','reason': str(exc) if isinstance(exc, (Blocked, oc.CatalogError, rg.RegistryError, lw.WorkerError, wr.WorkerRegistryError, tm.TaskError, sp.sandbox.SandboxError)) else type(exc).__name__}), file=sys.stderr)
         return 2
     finally:
         state.db.close()

@@ -169,3 +169,49 @@ O operador importou a resposta original e incorreta do Qwen para um estado SQLit
 O operador executou **`tasks verify task-001 --confirm-untrusted-execution`** via `runuser -u devhub`. Saída real: `task_status=functional_evaluated`, `generated_code_executed=true`, `functional_status=failed`, `acceptance_status=acceptance_failed`, `executed_in_sandbox=true`, `tests_executed=true`, `total_cases=141`, `failed_cases=19`, `reason=independent_cases`, `human_review_required=true`. Exemplos de falsos negativos: `ia-01`, `ia--01`, `a-b-c`, `123-456-7890`; falsos positivos: `ABC`, `abcDEF`, `Ü`, `á`. **Primeiro teste funcional real da fixture conhecida no sandbox do LXC aprovado como fluxo de execução e detecção de falhas.** Sem nova inferência Ollama, sem instalar a branch, sem commit automático.
 
 Limite: um oracle rodar com sucesso no Bubblewrap **não comprova isolamento contra código hostil, escapes, leitura de filesystem host ou rede**. Próximos critérios: testes adversariais de contenção, validação de um candidato funcionalmente correto e revisão de segurança; manter PR #12 draft e instalação operacional 0.1.5.1 intacta.
+
+
+## 0.1.9-lab — fixture positiva e prova de contenção controlada (PR #13)
+
+A partir do primeiro teste funcional real Task #001 (**141 casos; 19 falhas** na saída incorreta do Qwen, Bubblewrap funcional no IA-01), criada branch `feat/task-sandbox-validation-0.1.9`. Inclui:
+- `tests/fixtures/task001-reference.json`: código de referência revisado, **não é resposta do Qwen**, com função correta e três testes `unittest`.
+- `sandbox_probe_child.py` e `sandbox_probe.py`: diagnóstico não destrutivo que usa a configuração de namespaces `task_sandbox.command`, verifica sentinela/host filesystem, loopback do host, PID, UID, capabilities, recursos, ambiente e `/work`. Não executa código produzido por modelo.
+- `devhub.py tasks sandbox-check --confirm-isolation-probe`: prova de isolamento com confirmação explícita e falha fechada.
+- `tests/test_sandbox_validation.py`: regressões de segurança e da fixture positiva.
+
+**Estado:** código em PR #13 experimental; resultados de execução real no IA-01 ainda não recebidos. A execução funcional do oracle e código gerado ocorre no mesmo interpretador; um candidato malicioso pode interferir na avaliação/saída. Essa limitação é registrada como bloqueio de expansão para tarefas arbitrárias e integração Git. DevHub operacional 0.1.5.1 permanece intacto, sem novos contêineres, portas, modelos ou alterações no Proxmox.
+
+
+### CI confirmado: 0.1.9-lab, primeira etapa de referência/isolamento
+
+GitHub Actions run #282 / ID `46347949515` executou no Ubuntu/Python 3.12 **159 testes, OK**, incluindo **12 novos testes `test_sandbox_validation`**. Inclui triagem estática da referência, CLI de contenção e interpretação do relatório com retorno de erro quando reprovado. Evidência: `docs/evidence/2026-11-30-task-sandbox-validation.md`. Faltam ambos os testes **reais no IA-01**: (1) probe confiável com 13 checks, (2) referência positiva dentro de Bubblewrap. Nenhum código do modelo deve ser executado fora do sandbox, e o resultado funcional não constitui homologação de segurança contra código hostil.
+
+
+### 0.1.9-lab — primeiro teste positivo no IA-01, contenção 12/13 (30/11/2026)
+
+Confirmação do operador: `python3.12 -m unittest discover -s tests -v` -> **159 testes OK em 1,399s**. Teste funcional real da referência revisada `task-ref-001`: triagem AST 4/4, oracle Bubblewrap **141 casos, 0 falhas**, `functional_passed_review_required`, revisão humana mantida, sem Ollama nem alteração Git. **Prova de contenção falhou**: `tasks sandbox-check` informou 12/13 checks, com isolamento observado de sentinela, `/etc`, `/home`, `/var`, GPU, loopback host, PID, UID, capabilities, RLIMIT e cwd; `clean_environment=false`. Não classificar sandbox como homologado. Evidência: `docs/evidence/2026-11-30-task-sandbox-validation.md`.
+
+Acrescentado diagnóstico com **nomes exclusivamente** das variáveis de ambiente extras/ausentes, preservando validação estrita e status failed. Aguardar novo teste em IA-01, sem alterar LXC, permissões, sistema ou executar código arbitrário. PR #13 permanece draft e versão operacional 0.1.5.1 intacta.
+
+
+### Correção de bug no probe real (30/11/2026)
+
+Após atualizar a branch para incluir `environment_diagnostics`, o operador obteve **15/15 testes de `test_sandbox_validation.py` aprovados**, mas `tasks sandbox-check --confirm-isolation-probe` passou a retornar repetidamente `{"status":"error","reason":"Bubblewrap containment probe failed closed"}`. A revisão do exato `sandbox_probe_child.py` em GitHub identificou **dois textos literais `\\n` fora de string** na instrução `print(json.dumps(...))`, causando `SyntaxError` antes da emissão do relatório. O subprocesso terminou com exit code não-zero e o supervisor recusou interpretar resultado, conforme política fail-closed.
+
+Correção aplicada: reescrita da instrução `print(json.dumps(...))` em uma linha sintaticamente válida; adicionado teste `test_trusted_probe_child_compiles_before_launch` que chama `compile(source, filename, 'exec')` sobre o **arquivo realmente usado no namespace**, sem executar o programa. Isso cobre uma lacuna dos testes anteriores, que simulavam `Popen` e não compilavam o filho. A falha original `clean_environment=false` **continua sem explicação** e será diagnosticada por listas de nomes `environment_diagnostics.unexpected_names` e `missing_names` depois de confirmação CI e novo teste no IA-01.
+
+Nenhuma mudança em Bubblewrap, sysctl, permissões, regras de isolamento, LXC ou sistema operacional. Não interpretar esse bug de sintaxe como prova de falha de namespace.
+
+
+### IA-01 — origem do último check reprovado: PWD (30/11/2026)
+
+O operador confirmou no `tasks sandbox-check` real, após a correção do SyntaxError, **16 testes unitários OK**, 12/13 verificações de contenção aprovadas e diagnóstico seguro `environment_diagnostics: {"unexpected_names":["PWD"],"missing_names":[]}`. Todas as demais 12 verificações permanecem verdadeiras. Isso identifica a causa da divergência no contrato de ambiente: o processo isolado recebe `PWD`, variável usual de diretório atual. Sua **origem exata no runtime ainda não foi instrumentada**, mas é compatível com a inicialização `--chdir /work`.
+
+Correção conservadora na branch 0.1.9-lab: `task_sandbox.command()` fixa explicitamente `--setenv PWD /work`, ainda após `--clearenv`. `sandbox_probe_child.check_environment()` valida **exatamente** o dicionário `HOME=/nonexistent`, `LANG=C.UTF-8`, `PYTHONDONTWRITEBYTECODE=1`, `PWD=/work`. Variáveis extras, ausentes ou com valores incorretos continuam causando `clean_environment=false`. Relatório mostra apenas **nomes** das diferenças, incluindo a lista `wrong_value_names` (nunca valores). O supervisor valida nomes estritamente. Novos testes unitários verificam `PWD` ausente/incorreto, HOME/LANG alterados, variável adicional e opções Bubblewrap. **Aguarda CI e novo smoke real no IA-01**; ainda não foi homologado 13/13. PR #13 permanece draft, DevHub 0.1.5.1 instalado intacto.
+
+
+### IA-01 — prova de contenção real 13/13 aprovada (30/11/2026)
+
+O operador atualizou o checkout `feat/task-sandbox-validation-0.1.9` no IA-01 até o commit `dbd84f7` e executou `python3.12 -m unittest discover -s tests -p 'test_sandbox_validation.py' -v`: **20 testes OK**. Em seguida, executou `tasks sandbox-check --confirm-isolation-probe` como usuário `devhub`, obtendo **`status=passed`, `checks_total=13`, `checks_passed=13`**, inclusive `clean_environment=true`. Todas as listas de `environment_diagnostics` (`unexpected_names`, `missing_names`, `wrong_value_names`) estavam vazias. `generated_code_executed=false` no smoke de contenção. O resultado confirma as verificações controladas de filesystem, loopback do host, PID, UID, capabilities, limites de recursos e ambiente, sem executar código da IA. A correção `PWD=/work` resolveu o único check que falhava. O CI GitHub Actions #321 já aprovara **167 testes** da revisão.
+
+**Marco:** smoke básico de contenção do Bubblewrap homologado no IA-01, além da referência correta **141/141 casos funcionais** e do código original errado **19/141 falhas** demonstrados anteriormente. **Limitação:** smoke confiável não prova resistência a exploits/escapes; o oracle ainda compartilha processo Python com o candidato e permite potencial manipulação do relatório por código hostil. Próximo desenvolvimento: separar execução de candidato e julgamento em processos de confiança distintos, com testes adversariais e aprovação humana. PR #13 deve permanecer draft; não instalar em produção nem ativar autonomia ou integração Git.
