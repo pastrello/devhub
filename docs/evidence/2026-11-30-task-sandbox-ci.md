@@ -36,3 +36,15 @@ command -v bwrap || echo 'bubblewrap ausente; execução bloqueada'
 ```
 
 A execução funcional real exigirá usuário `devhub` sem privilégios, estado SQLite temporário, confirmação explícita e uma inspeção adicional da compatibilidade `bubblewrap` / LXC. Não executar a branch experimental com `install-system.sh --install`.
+
+## Homologação complementar no IA-01 (relato do operador)
+
+O operador confirmou a execução da suíte completa no IA-01 Rocky Linux com Python 3.12, incluindo os testes de `test_task_sandbox`:
+
+```text
+Ran 147 tests in 1.322s
+
+OK
+```
+
+Esta confirmação valida **testes automatizados no LXC**; não implica teste real de execução dentro do isolamento bubblewrap. Disponibilidade do `/usr/bin/bwrap` e compatibilidade com user namespaces do LXC ainda não foram informadas. Não instalar, elevar privilégios ou alterar o kernel do contêiner para forçar o sandbox. A próxima ação segura é inspecionar `command -v bwrap`, `rpm -q bubblewrap`, `ls -l /usr/bin/bwrap` e `id devhub` apenas para diagnóstico.
