@@ -216,3 +216,14 @@ Não solicitar novos LXCs, GPU extra ou alteração Proxmox enquanto houver some
 - [x] Regressões para valores e nomes de ambiente ausentes/alterados, sem reportar conteúdo de variáveis.
 - [ ] Confirmar nova suíte CI e repetição `sandbox-check` no IA-01: alvo 13/13.
 - [ ] Segregar oracle de código não confiável em processo separado; continuar proibindo execução irrestrita e integração Git automática.
+
+
+### Homologação da prova de contenção no IA-01 (30/11/2026)
+
+- [x] Suite do módulo `test_sandbox_validation.py`: **20/20 testes OK** no LXC Rocky IA-01, após correção do contrato de `PWD=/work`.
+- [x] Smoke real `tasks sandbox-check` como `devhub`: **13/13 verificações aprovadas**, `status=passed`, `clean_environment=true`, listas de nomes divergentes vazias.
+- [x] CI da mesma correção: GitHub Actions #321 com **167 testes OK**.
+- [x] Teste de referência de código correto em Bubblewrap: 141 casos, zero falhas, revisão humana pendente.
+- [ ] Segregar oracle/avaliador e código gerado em processos independentes com julgamento fora do processo não confiável.
+- [ ] Validar robustez contra execução adversarial, adulteração de saída, subprocessos, arquivos, rede e limites, sob laboratório supervisionado.
+- [ ] Revisar limites do namespace e ameaças do kernel; não tratar smoke como homologação para execução arbitrária nem promover PRs experimentais sem auditoria.
