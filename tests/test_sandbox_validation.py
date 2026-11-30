@@ -154,5 +154,16 @@ class SandboxValidationTests(unittest.TestCase):
             self.assertEqual(exitcode, 0)
             check.assert_called_once_with(confirmed=True)
 
+    def test_cli_failed_containment_check_has_nonzero_exit(self):
+        with tempfile.TemporaryDirectory() as root, \
+             patch('sys.stdout',io.StringIO()), \
+             patch('sandbox_probe.check', return_value={
+                    'status': 'failed','checks_passed':12,
+                    'generated_code_executed': False}) as check:
+            exitcode = devhub.main(['--state',root,'tasks','sandbox-check',
+                                    '--confirm-isolation-probe'])
+            self.assertEqual(exitcode, 2)
+            check.assert_called_once_with(confirmed=True)
+
 if __name__ == '__main__':
     unittest.main()
