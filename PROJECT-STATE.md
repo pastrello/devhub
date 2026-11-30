@@ -180,3 +180,8 @@ A partir do primeiro teste funcional real Task #001 (**141 casos; 19 falhas** na
 - `tests/test_sandbox_validation.py`: regressões de segurança e da fixture positiva.
 
 **Estado:** código em PR #13 experimental; resultados de execução real no IA-01 ainda não recebidos. A execução funcional do oracle e código gerado ocorre no mesmo interpretador; um candidato malicioso pode interferir na avaliação/saída. Essa limitação é registrada como bloqueio de expansão para tarefas arbitrárias e integração Git. DevHub operacional 0.1.5.1 permanece intacto, sem novos contêineres, portas, modelos ou alterações no Proxmox.
+
+
+### CI confirmado: 0.1.9-lab, primeira etapa de referência/isolamento
+
+GitHub Actions run #282 / ID `46347949515` executou no Ubuntu/Python 3.12 **159 testes, OK**, incluindo **12 novos testes `test_sandbox_validation`**. Inclui triagem estática da referência, CLI de contenção e interpretação do relatório com retorno de erro quando reprovado. Evidência: `docs/evidence/2026-11-30-task-sandbox-validation.md`. Faltam ambos os testes **reais no IA-01**: (1) probe confiável com 13 checks, (2) referência positiva dentro de Bubblewrap. Nenhum código do modelo deve ser executado fora do sandbox, e o resultado funcional não constitui homologação de segurança contra código hostil.
