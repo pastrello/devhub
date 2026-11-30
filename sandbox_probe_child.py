@@ -94,7 +94,7 @@ def main():
         'workdir_isolated': os.getcwd() == '/work',
     }
     assert set(checks) == set(EXPECTED_CHECKS)
-    print(json.dumps({'schema': 1, 'checks': checks,\n                      'environment_diagnostics': environment_diagnostics},\n                     separators=(',', ':')))
+    print(json.dumps({'schema': 1, 'checks': checks, 'environment_diagnostics': environment_diagnostics}, separators=(',', ':')))
 
 if __name__ == '__main__':
     main()
