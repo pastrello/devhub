@@ -191,3 +191,10 @@ Não solicitar novos LXCs, GPU extra ou alteração Proxmox enquanto houver some
 - [ ] Confirmar `141/141` casos no IA-01 para referência positiva e estado `functional_passed_review_required`.
 - [ ] Segregar oracle e código não confiável em processos diferentes, evitando manipulação/forja de relatório pelo código gerado.
 - [ ] Adicionar provas de isolamento sob comportamentos adversariais controlados; revisão formal de segurança antes de qualquer tarefa ou commit autônomo.
+
+
+### Evidência CI de 0.1.9-lab
+
+- [x] GitHub Actions `tests` run #282, Python 3.12: **159 testes OK**, incluindo 12 testes novos de fixture positiva e prova de contenção.
+- [ ] Homologar `tasks sandbox-check --confirm-isolation-probe` como usuário devhub no IA-01: objetivo 13/13.
+- [ ] Homologar `tasks verify task-ref-001 --confirm-untrusted-execution` com fixture revisada: objetivo 141/141 e revisão humana obrigatória.
