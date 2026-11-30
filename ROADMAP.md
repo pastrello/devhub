@@ -130,3 +130,16 @@ Não solicitar novos LXCs, GPU extra ou alteração Proxmox enquanto houver some
 - [ ] Loop de correção supervisionado e limites de tentativas.
 - [ ] Integração Git segura, aprovação humana e revisão cruzada.
 - [ ] Integração com workers autenticados quando a etapa do Issue #5 amadurecer.
+
+
+## 0.1.8-lab — functional acceptance with fail-closed sandbox (Issue #10)
+
+- [x] Independent deterministic worker-ID oracle with >130 edge-case inputs unrelated to model-authored unit tests.
+- [x] Explicit \`tasks verify --confirm-untrusted-execution\`, separate functional status and mandatory human review.
+- [x] Experimental bubblewrap-only runner: non-root, user/network/PID/IPC/UTS namespaces, readonly mounts, limits and timeouts.
+- [x] Fail closed when isolated runtime unavailable; system and user installers blocked in experimental branch.
+- [ ] CI tests and Rocky IA-01 preflight/homologation of an actual bubblewrap execution, with no change to kernel restrictions.
+- [ ] Security review of sandbox under Proxmox LXC and adversarial attempts at filesystem/network/process escape.
+- [ ] Verify independent oracle on both the original failing answer and a correct candidate in an actual sandbox.
+- [ ] Approve expansion to additional task profiles only after isolated code evaluation has been shown safe.
+- [ ] Approval workflow before Git changes, task retries and multi-worker scheduling.
