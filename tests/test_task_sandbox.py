@@ -160,6 +160,45 @@ class SandboxTests(unittest.TestCase):
                              'static_passed_review_required')
             state.db.close()
 
+    def test_runner_consumes_only_bounded_structured_oracle_output(self):
+        from unittest.mock import MagicMock
+        valid={'schema':1,'total_cases':141,'failed_cases':0,'examples':[],
+               'all_passed':True}
+        def fake_popen(args, **kwargs):
+            self.assertIn('--unshare-net',args)
+            self.assertIn('--unshare-user',args)
+            self.assertNotIn('--bind',args)
+            kwargs['stdout'].write(json.dumps(valid).encode('utf-8'))
+            kwargs['stdout'].flush()
+            instance=MagicMock()
+            instance.wait.return_value=0
+            return instance
+        oracle_path=Path(sb.__file__).with_name('task_sandbox_oracle.py')
+        with patch('task_sandbox.preflight',
+                   return_value=('/usr/bin/bwrap','/usr/bin/python3.12',oracle_path)), \
+             patch('task_sandbox.subprocess.Popen',side_effect=fake_popen):
+            report=sb.verify(GOOD)
+        self.assertEqual(report['status'],'passed')
+        self.assertEqual(report['total_cases'],141)
+        self.assertTrue(report['tests_executed'])
+
+    def test_runner_rejects_invalid_oracle_report(self):
+        from unittest.mock import MagicMock
+        def fake_popen(args, **kwargs):
+            kwargs['stdout'].write(b'{"schema":1,"all_passed":true}')
+            kwargs['stdout'].flush()
+            instance=MagicMock()
+            instance.wait.return_value=0
+            return instance
+        oracle_path=Path(sb.__file__).with_name('task_sandbox_oracle.py')
+        with patch('task_sandbox.preflight',
+                   return_value=('/usr/bin/bwrap','/usr/bin/python3.12',oracle_path)), \
+             patch('task_sandbox.subprocess.Popen',side_effect=fake_popen):
+            report=sb.verify(GOOD)
+        self.assertEqual(report['status'],'failed')
+        self.assertEqual(report['reason'],'invalid_oracle_report')
+        self.assertFalse(report['tests_executed'])
+
     def test_cli_verification_blocked_by_default(self):
         with tempfile.TemporaryDirectory() as d:
             with patch('sys.stdout',io.StringIO()),patch('sys.stderr',io.StringIO()):
