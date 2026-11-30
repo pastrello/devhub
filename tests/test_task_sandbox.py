@@ -28,7 +28,7 @@ BAD='''import re
 import unittest
 WORKER_ID=re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 def validate_worker_id(worker_id):
-    return True
+    return WORKER_ID.fullmatch(worker_id) is not None or worker_id == "ABC"
 class TestWorkerId(unittest.TestCase):
     def test_a(self): pass
     def test_b(self): pass
