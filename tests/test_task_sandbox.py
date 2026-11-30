@@ -75,7 +75,7 @@ class SandboxTests(unittest.TestCase):
                        '--clearenv','--ro-bind','--die-with-parent'):
             self.assertIn(option,argv)
         self.assertIn('ALL',argv)
-        self.assertEqual(argv[-4:],['-S','-B','/work/oracle.py'][-4:])
+        self.assertEqual(argv[-4:],['-I','-S','-B','/work/oracle.py'])
 
     def test_sandbox_never_mounts_host_sensitive_directories(self):
         argv=sb.command('/usr/bin/bwrap','/usr/bin/python3.12',Path('/tmp/work'))
