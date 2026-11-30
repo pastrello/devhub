@@ -42,3 +42,16 @@ Os testes de CI para o processo Bubblewrap usam mocks e **não comprovam isolame
 ## Restrição de segurança pendente
 
 O oracle v0.1.8 importa o módulo do candidato dentro do **mesmo processo Python** que constrói o relatório de teste. Código malicioso pode tentar adulterar stdout, monkeypatches e o estado do interpretador. A nova prova de contenção testa apenas um processo **confiável** e inofensivo; ela não resolve esse risco de integridade. Assim, mesmo `functional_passed_review_required` não autoriza uso de código não revisado, integração Git ou execução autônoma de tarefas. Uma arquitetura futura deve isolar candidato/oracle em processos distintos e manter julgamento em processo confiável externo. PR #13 e PR #12 permanecem draft; DevHub global 0.1.5.1 no IA-01 segue inalterado.
+
+
+## Resultados reais no IA-01 — 30/11/2026
+
+O operador executou a suíte completa da branch `feat/task-sandbox-validation-0.1.9` no Rocky IA-01: **159 testes, OK (1,399s)**. Em seguida, como usuário não-root `devhub`, executou o probe confiável `tasks sandbox-check --confirm-isolation-probe`, obtendo **`status=failed`, 12/13 verificações aprovadas**. Todas as verificações reportadas como aprovadas: `host_sentinel_hidden`, `host_etc_hidden`, `host_home_hidden`, `host_var_hidden`, `host_gpu_hidden`, `host_loopback_isolated`, `host_parent_process_hidden`, `pid_namespace_active`, `uid_preserved`, `effective_capabilities_zero`, `resource_limits_applied`, `workdir_isolated`. Única reprovação: **`clean_environment=false`**. O relatório não mostrou as variáveis observadas, portanto **não é possível concluir a causa nem conceder exceção**. Pode ser uma variável acrescentada pela inicialização do Python/localidade; hipótese ainda não verificada.
+
+O operador também importou a fixture de referência escrita/revisada (não gerada pelo modelo) para `task-ref-001`: AST `static_status=passed_pending_review`, 4/4 checks estruturais; depois executou `tasks verify` com Bubblewrap real: **`total_cases=141`, `failed_cases=0`, `functional_status=passed`, `acceptance_status=functional_passed_review_required`, `executed_in_sandbox=true`, `tests_executed=true`, `human_review_required=true`**. `provider_status=not_checked` é esperado porque não houve inferência. O resultado positivo está validado no IA-01, mas a prova de contenção como conjunto permanece **reprovada (12/13)**.
+
+### Correção diagnóstica sem afrouxar a política
+
+Modificado `sandbox_probe_child.py` para retornar **apenas nomes** das variáveis inesperadas e ausentes (`environment_diagnostics`), sem expor valores, truncados a 16 nomes por categoria. `sandbox_probe.py` valida esses nomes e o relatório. **`clean_environment` continuará false enquanto houver diferença; nenhuma exceção ou bypass automático foi incluído.** Após CI, repetir somente `tasks sandbox-check` como devhub, usando estado temporário, coletar `unexpected_names` e `missing_names`; investigar antes de aceitar 13/13.
+
+**Bloqueio principal:** oracle/candidato ainda compartilham processo Python, permitindo potencial adulteração por código hostil. Manter PR #13 draft, sem instalar release, código arbitrário, commits automáticos, novas capacidades ou novos contêineres.
