@@ -507,6 +507,10 @@ def main(argv=None):
         audit_status = result_status if isinstance(result_status, str) else 'ok'
         state.event(action, audit_status)
         print(json.dumps(out, ensure_ascii=False, indent=2))
+        # The containment probe is a hard safety gate: a failed check must
+        # produce a nonzero process exit, not just a warning in JSON.
+        if a.cmd == 'tasks' and getattr(a, 'task_command', None) == 'sandbox-check':
+            return 0 if audit_status == 'passed' else 2
         return 0 if audit_status not in ('blocked','review') else 2
     except (OSError, ValueError, KeyError, TypeError, Blocked, oc.CatalogError, rg.RegistryError, lw.WorkerError, wr.WorkerRegistryError, tm.TaskError, sp.sandbox.SandboxError) as exc:
         state.event(action, 'blocked' if isinstance(exc, Blocked) else 'error')
