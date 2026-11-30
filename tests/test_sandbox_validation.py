@@ -136,11 +136,12 @@ class SandboxValidationTests(unittest.TestCase):
     def test_cli_sandbox_check_is_opt_in(self):
         with tempfile.TemporaryDirectory() as root, \
              patch('sys.stdout',io.StringIO()), \
-             patch('sys.stderr',io.StringIO()), \
-             patch('sandbox_probe.check') as check:
+             patch('sys.stderr',new_callable=io.StringIO) as stderr, \
+             patch('sandbox_probe.sandbox.preflight') as preflight:
             exitcode = devhub.main(['--state',root,'tasks','sandbox-check'])
             self.assertEqual(exitcode, 2)
-            check.assert_called_once_with(confirmed=False)
+            self.assertIn('--confirm-isolation-probe', stderr.getvalue())
+            preflight.assert_not_called()
 
     def test_cli_sandbox_check_can_report_trusted_probe(self):
         with tempfile.TemporaryDirectory() as root, \
