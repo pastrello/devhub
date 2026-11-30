@@ -168,3 +168,12 @@ Não solicitar novos LXCs, GPU extra ou alteração Proxmox enquanto houver some
 - [ ] Avaliar com segurança a resposta **conhecida** da Tarefa #001 via `tasks verify --confirm-untrusted-execution` em estado SQLite de laboratório, sem novas permissões nem instalação.
 - [ ] Testar também bloqueio real de acesso a arquivos, rede, subprocessos e escape de sandbox antes de generalizar execução de código gerado.
 - [ ] Executar a mesma bateria para código de referência correto e examinar estados/histórico; revisão humana obrigatória.
+
+
+### Task #001 — teste funcional real concluído (30/11/2026)
+
+- [x] Criar tarefa em estado SQLite temporário no IA-01, importar fixture original do Qwen e reprovar triagem AST.
+- [x] Executar `tasks verify --confirm-untrusted-execution` como `devhub` com Bubblewrap real: `executed_in_sandbox=true`, `tests_executed=true`, **141 casos, 19 falhas**, `acceptance_failed` e revisão humana mantida.
+- [ ] Testar contenção de arquivos, rede, processos e recursos com fixtures adversariais em laboratório sem segredos.
+- [ ] Rodar oracle funcional contra implementação correta de referência e verificar status `functional_passed_review_required`.
+- [ ] Revisar defesa contra escapes e modos de falha do sandbox; não promover PR #12 para produção enquanto persistirem lacunas.
