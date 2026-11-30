@@ -34,9 +34,10 @@ def _now():
     return datetime.now(timezone.utc).isoformat()
 
 def _summary(record):
-    return {k:record[k] for k in ('id','profile','model','provider','provider_status',
+    return {k:record.get(k) for k in ('id','profile','model','provider','provider_status',
               'task_status','acceptance_status','human_review_required',
-              'generated_code_executed','attempt')}
+              'generated_code_executed','attempt')} | {
+              'functional_status':record.get('functional_status','not_run')}
 
 def create(state, task_id, *, model, profile=PROFILE):
     key=_key(task_id)
@@ -50,7 +51,8 @@ def create(state, task_id, *, model, profile=PROFILE):
             'prompt':PROMPT,'created_at':_now(),'updated_at':_now(),
             'provider_status':'not_checked','task_status':'created',
             'acceptance_status':'not_evaluated','human_review_required':True,
-            'generated_code_executed':False,'acceptance_method':'static_ast_v1',
+            'generated_code_executed':False,'functional_status':'not_run',
+            'acceptance_method':'static_ast_v1',
             'limits':{'max_output_tokens':MAX_TOKENS,'max_output_bytes':MAX_BYTES,
                       'ollama_timeout_seconds':180},
             'attempt':0,'result':None,'history':[]}
@@ -172,6 +174,8 @@ def evaluate(state,task_id,raw,*,source,duration_seconds=None):
     record['attempt']+=1
     record['updated_at']=_now()
     record['task_status']='response_received'
+    record['functional_status']='not_run'
+    record['generated_code_executed']=False
     record['acceptance_status']=('static_passed_review_required'
             if report['static_status']=='passed_pending_review' else 'acceptance_failed')
     response_hash=hashlib.sha256(raw.encode('utf-8')).hexdigest()
@@ -222,3 +226,45 @@ def run(state,ollama,task_id,*,approved,trust_local_endpoint):
         raise TaskError('Generated response invalid or too large')
     return evaluate(state,task_id,raw,source='local_ollama',
                     duration_seconds=round(monotonic()-start,4))
+
+
+def verify(state, task_id, *, confirm_untrusted_execution=False):
+    """Optional sandbox-only functional test; never run code directly on the host.
+
+    A static result alone is not a security authorization. An unavailable
+    bubblewrap/user namespace must fail closed with no host fallback.
+    """
+    if not confirm_untrusted_execution:
+        raise TaskError('Explicit --confirm-untrusted-execution required')
+    record=load(state,task_id)
+    if record.get('profile')!=PROFILE:
+        raise TaskError('Unsupported task profile')
+    last=record.get('result')
+    if not isinstance(last,dict) or not isinstance(last.get('generated_response'),str):
+        raise TaskError('Generate or import task response before functional verification')
+    import task_sandbox
+    try:
+        report=task_sandbox.verify(last['generated_response'])
+    except task_sandbox.SandboxError as exc:
+        raise TaskError('Functional sandbox unavailable; no unsandboxed fallback: '+str(exc)) from exc
+    executed=bool(report.get('tests_executed') and report.get('executed_in_sandbox'))
+    record['generated_code_executed']=executed
+    record['functional_status']=(report['status'] if executed else 'inconclusive')
+    record['task_status']='functional_evaluated' if executed else 'functional_inconclusive'
+    if executed:
+        structural=last.get('assessment',{}).get('static_status')
+        record['acceptance_status']=('functional_passed_review_required'
+                if report['status']=='passed' and structural=='passed_pending_review'
+                else 'acceptance_failed')
+    last['functional_assessment']=report
+    if record.get('history'):
+        record['history'][-1]['functional_assessment']={
+            'functional_status':record['functional_status'],
+            'total_cases':report.get('total_cases'),
+            'failed_cases':report.get('failed_cases'),
+            'tests_executed':executed}
+    record['updated_at']=_now()
+    state.save(_key(task_id),record)
+    return {'status':'evaluated','task':_summary(record),
+            'functional_assessment':report,
+            'notice':'This is experimental sandbox evidence, not code approval. Human review required.'}
