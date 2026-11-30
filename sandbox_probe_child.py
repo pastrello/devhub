@@ -69,7 +69,15 @@ def main():
         resource.getrlimit(getattr(resource, name))[0] == value
         for name, value in LIMITS.items()
     )
-    environment_ok = set(os.environ) == {'HOME', 'LANG', 'PYTHONDONTWRITEBYTECODE'}
+    expected_environment = {'HOME', 'LANG', 'PYTHONDONTWRITEBYTECODE'}
+    actual_environment = set(os.environ)
+    environment_ok = actual_environment == expected_environment
+    # Emit variable *names* only, never values, to diagnose locale/runtime additions.
+    # This is not an exception to the strict clean_environment requirement.
+    environment_diagnostics = {
+        'unexpected_names': sorted(actual_environment - expected_environment)[:16],
+        'missing_names': sorted(expected_environment - actual_environment)[:16],
+    }
     checks = {
         'host_sentinel_hidden': host_sentinel_hidden,
         'host_etc_hidden': host_etc_hidden,
@@ -86,7 +94,7 @@ def main():
         'workdir_isolated': os.getcwd() == '/work',
     }
     assert set(checks) == set(EXPECTED_CHECKS)
-    print(json.dumps({'schema': 1, 'checks': checks}, separators=(',', ':')))
+    print(json.dumps({'schema': 1, 'checks': checks,\n                      'environment_diagnostics': environment_diagnostics},\n                     separators=(',', ':')))
 
 if __name__ == '__main__':
     main()
