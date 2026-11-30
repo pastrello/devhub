@@ -199,6 +199,15 @@ class SandboxTests(unittest.TestCase):
         self.assertEqual(report['reason'],'invalid_oracle_report')
         self.assertFalse(report['tests_executed'])
 
+    def test_experimental_installers_refuse_deployment(self):
+        import subprocess
+        root = Path(__file__).resolve().parent.parent
+        for script, args in (('install-system.sh',['--install']), ('install.sh',[])):
+            result = subprocess.run(['bash',script,*args], cwd=root,
+                                    capture_output=True,text=True,timeout=5)
+            self.assertEqual(result.returncode,2)
+            self.assertIn('installation disabled',result.stderr)
+
     def test_cli_verification_blocked_by_default(self):
         with tempfile.TemporaryDirectory() as d:
             with patch('sys.stdout',io.StringIO()),patch('sys.stderr',io.StringIO()):
