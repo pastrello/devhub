@@ -64,3 +64,16 @@ Após atualizar a branch para incluir `environment_diagnostics`, o operador obte
 Correção aplicada: reescrita da instrução `print(json.dumps(...))` em uma linha sintaticamente válida; adicionado teste `test_trusted_probe_child_compiles_before_launch` que chama `compile(source, filename, 'exec')` sobre o **arquivo realmente usado no namespace**, sem executar o programa. Isso cobre uma lacuna dos testes anteriores, que simulavam `Popen` e não compilavam o filho. A falha original `clean_environment=false` **continua sem explicação** e será diagnosticada por listas de nomes `environment_diagnostics.unexpected_names` e `missing_names` depois de confirmação CI e novo teste no IA-01.
 
 Nenhuma mudança em Bubblewrap, sysctl, permissões, regras de isolamento, LXC ou sistema operacional. Não interpretar esse bug de sintaxe como prova de falha de namespace.
+
+
+## Divergência da variável PWD e correção segura (30/11/2026)
+
+Depois da correção da sintaxe do filho, o operador executou `test_sandbox_validation.py` no IA-01: **16 testes OK**. O `tasks sandbox-check --confirm-isolation-probe` retornou `status=failed` e `checks_passed=12/13`, com as doze verificações restantes verdadeiras. A evidência `environment_diagnostics` indicou:
+
+```json
+{"unexpected_names":["PWD"],"missing_names":[]}
+```
+
+Isso isola a discrepância na variável convencional `PWD`, consistente com o diretório isolado `/work`. **Não há evidência de vazamento de ambiente host ou de falha das 12 outras proteções.** A presença isolada do nome não comprova seu valor; por isso a correção não aceita `PWD` indiscriminadamente.
+
+A nova política coloca `PWD=/work` explicitamente no comando Bubblewrap e exige correspondência *exata* de quatro variáveis: `HOME=/nonexistent`, `LANG=C.UTF-8`, `PYTHONDONTWRITEBYTECODE=1`, `PWD=/work`. Variáveis inesperadas, ausentes ou valores divergentes reprovam. O relatório só informa nomes nas listas `unexpected_names`, `missing_names`, `wrong_value_names`, nunca os valores. Testes de regressão cobrem a política; **a homologação 13/13 com runtime real ainda precisa ser repetida**. Não executar código gerado irrestrito nem modificar LXC para contornar controles.
