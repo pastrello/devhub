@@ -77,3 +77,47 @@ Depois da correção da sintaxe do filho, o operador executou `test_sandbox_vali
 Isso isola a discrepância na variável convencional `PWD`, consistente com o diretório isolado `/work`. **Não há evidência de vazamento de ambiente host ou de falha das 12 outras proteções.** A presença isolada do nome não comprova seu valor; por isso a correção não aceita `PWD` indiscriminadamente.
 
 A nova política coloca `PWD=/work` explicitamente no comando Bubblewrap e exige correspondência *exata* de quatro variáveis: `HOME=/nonexistent`, `LANG=C.UTF-8`, `PYTHONDONTWRITEBYTECODE=1`, `PWD=/work`. Variáveis inesperadas, ausentes ou valores divergentes reprovam. O relatório só informa nomes nas listas `unexpected_names`, `missing_names`, `wrong_value_names`, nunca os valores. Testes de regressão cobrem a política; **a homologação 13/13 com runtime real ainda precisa ser repetida**. Não executar código gerado irrestrito nem modificar LXC para contornar controles.
+
+
+## Homologação do smoke real do Bubblewrap — 13/13 (30/11/2026)
+
+Após aplicar o commit `dbd84f7` da branch `feat/task-sandbox-validation-0.1.9`, o operador forneceu a execução real no IA-01:
+
+```text
+Ran 20 tests in 0.085s
+OK
+```
+
+```json
+{
+  "status": "passed",
+  "scope": "non_destructive_namespace_smoke_test",
+  "checks_total": 13,
+  "checks_passed": 13,
+  "checks": {
+    "host_sentinel_hidden": true,
+    "host_etc_hidden": true,
+    "host_home_hidden": true,
+    "host_var_hidden": true,
+    "host_gpu_hidden": true,
+    "host_loopback_isolated": true,
+    "host_parent_process_hidden": true,
+    "pid_namespace_active": true,
+    "uid_preserved": true,
+    "effective_capabilities_zero": true,
+    "resource_limits_applied": true,
+    "clean_environment": true,
+    "workdir_isolated": true
+  },
+  "environment_diagnostics": {
+    "unexpected_names": [],
+    "missing_names": [],
+    "wrong_value_names": []
+  },
+  "generated_code_executed": false
+}
+```
+
+A correção segura define explicitamente `PWD=/work` e exige valores exatos de quatro variáveis. O smoke não executou código gerado; confirmou treze propriedades controladas no Bubblewrap real, sem modificar configuração de Proxmox/LXC. O resultado elimina a pendência técnica de `clean_environment`.
+
+**Limitação de segurança:** não há provas contra escape malicioso, vulnerabilidades de kernel, adulteração do oracle ou interferência de código adversarial. O oracle e a implementação candidata ainda compartilham interpretador; a execução arbitrária, autonomia de tarefas e integração Git permanecem bloqueadas até segregação e revisão. Evidência adicional: CI da correção no GitHub Actions #321 (167 testes OK). PR #13 permanece draft.
