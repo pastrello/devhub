@@ -35,15 +35,25 @@ def preflight():
     if not binary:
         raise SandboxError('bubblewrap not installed; no generated code was executed')
     path = Path(binary).resolve()
+    # Executing a user-supplied "bwrap" from PATH would bypass the isolation.
+    # Only accept the distro binary at /usr/bin, owned by root and ELF encoded.
+    if path != Path('/usr/bin/bwrap'):
+        raise SandboxError('Only trusted /usr/bin/bwrap is allowed')
     try:
-        mode = path.stat().st_mode
+        meta = path.stat()
+        with path.open('rb') as handle:
+            magic = handle.read(4)
     except OSError as exc:
         raise SandboxError('bubblewrap binary unavailable') from exc
-    if not stat.S_ISREG(mode) or mode & stat.S_ISUID:
-        raise SandboxError('Refusing setuid or non-regular bubblewrap binary')
+    if (not stat.S_ISREG(meta.st_mode) or meta.st_uid != 0
+            or meta.st_mode & (stat.S_ISUID | 0o022) or magic != b'\x7fELF'):
+        raise SandboxError('Refusing untrusted, writable or setuid bubblewrap binary')
     python = Path(sys.executable).resolve()
     if not python.is_file() or not python.is_relative_to('/usr'):
         raise SandboxError('Python interpreter must be installed under /usr')
+    py_stat = python.stat()
+    if py_stat.st_uid != 0 or py_stat.st_mode & 0o022:
+        raise SandboxError('Refusing writable or untrusted system Python')
     oracle = Path(__file__).with_name('task_sandbox_oracle.py')
     if oracle.is_symlink() or not oracle.is_file():
         raise SandboxError('Trusted test oracle unavailable')
