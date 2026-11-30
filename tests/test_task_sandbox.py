@@ -59,13 +59,13 @@ class SandboxTests(unittest.TestCase):
                 sb.verify(GOOD)
             launch.assert_not_called()
 
-    def test_setuid_bwrap_rejected(self):
+    def test_fake_bwrap_in_path_rejected(self):
         with tempfile.TemporaryDirectory() as d:
-            p=Path(d)/'bwrap';p.write_text('test')
-            p.chmod(0o4755)
+            p=Path(d)/'bwrap';p.write_text('untrusted wrapper')
+            p.chmod(0o755)
             with patch('task_sandbox.os.geteuid',return_value=1001), \
                  patch('task_sandbox.shutil.which',return_value=str(p)):
-                with self.assertRaisesRegex(sb.SandboxError,'setuid'):
+                with self.assertRaisesRegex(sb.SandboxError,'trusted /usr/bin/bwrap'):
                     sb.preflight()
 
     def test_bwrap_command_includes_isolation_controls(self):
