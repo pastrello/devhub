@@ -124,8 +124,11 @@ def check(*, confirmed=False):
             raise sandbox.SandboxError('Containment probe invalid schema')
         diagnostics = report.get('environment_diagnostics')
         if diagnostics is not None:
+            required_names = {'unexpected_names', 'missing_names'}
+            optional_names = {'wrong_value_names'}
             if (not isinstance(diagnostics, dict)
-                    or set(diagnostics) != {'unexpected_names', 'missing_names'}):
+                    or not required_names.issubset(diagnostics)
+                    or not set(diagnostics).issubset(required_names | optional_names)):
                 raise sandbox.SandboxError('Containment environment diagnostic invalid')
             for names in diagnostics.values():
                 if (not isinstance(names, list) or len(names) > 16
