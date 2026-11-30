@@ -1,0 +1,38 @@
+# Task Manager 0.1.8-lab — verificação de proteção e CI
+
+Data: 2026-11-30. Branch: `feat/task-sandbox-gated-0.1.8`, PR #12, Issue #10.
+
+## Motivação
+
+O DevHub executou a Tarefa #001 no IA-01 usando `qwen2.5-coder:3b`; a inferência teve sucesso, porém o código Python foi incorreto. A fase 0.1.7-lab já distingue estado do modelo e aprovação de tarefa, utilizando uma análise AST determinística. Esta fase 0.1.8-lab acrescenta a possibilidade de validar comportamento com testes funcionais independentes, mas **somente** mediante isolamento real e autorização explícita.
+
+## Componentes versionados
+
+- `task_sandbox_oracle.py`: casos de validação do padrão real de worker ID `^[a-z0-9][a-z0-9-]{0,62}$`, incluindo hífens, Unicode, tamanhos limite e pontuação.
+- `task_sandbox.py`: executor `bubblewrap` fail-closed, sem shell, root proibido, somente binário `/usr/bin/bwrap` ELF root-owned não gravável por outros e não-setuid. Checagem de Python confiável em `/usr`. Isolamento de rede, PID, usuário, IPC e UTS; filesystem vazio exceto runtime read-only e workdir temporário; sem rede externa, GPU, segredos, diretórios `/home`, `/root`, `/var`, `/etc`; limites RLIMIT e timeout.
+- `task_manager.verify`: exige `--confirm-untrusted-execution`; armazena teste funcional e preserva aprovação humana.
+- Instaladores experimentalmente bloqueados (`install.sh` e `install-system.sh --install`) para preservar DevHub 0.1.5.1 operacional.
+
+## Evidência confirmada em CI
+
+GitHub Actions `tests` run **#239 / 46346108070**, commit `278e5809ce96e6365fa3076279ea5d442c84afe2`: execução em Ubuntu Python 3.12, **147 testes OK**, incluindo **15 testes `test_task_sandbox`** de bloqueio, autorização, parâmetros, integridade do retorno, casos adversariais, armazenamento e recusa de instalação. Etapa de sintaxe Bash também passou.
+
+https://github.com/pastrello/devhub/actions/runs/46346108070
+
+**Limite essencial:** esses testes usam mocks para a execução do subprocesso e verificam o bloqueio por falta de `bwrap`. Eles **não comprovam uma execução de Python gerado dentro de um bubblewrap real**. O ambiente CI tampouco foi usado como worker de IA. A homologação de isolamento no IA-01 Rocky Linux 9 (LXC) continua pendente e pode ser impedida por user namespaces restritos. Se o isolamento não estiver disponível, o DevHub deve falhar fechado; não habilitar namespace privilegiado nem executar código gerado no host.
+
+## Próxima validação
+
+Apenas testes de unidade no IA-01, sem instalar a branch:
+
+```bash
+cd /software/devhub
+git fetch origin
+git switch feat/task-sandbox-gated-0.1.8
+git pull --ff-only
+python3.12 -m unittest discover -s tests -p 'test_task_sandbox.py' -v
+python3.12 -m unittest discover -s tests -v
+command -v bwrap || echo 'bubblewrap ausente; execução bloqueada'
+```
+
+A execução funcional real exigirá usuário `devhub` sem privilégios, estado SQLite temporário, confirmação explícita e uma inspeção adicional da compatibilidade `bubblewrap` / LXC. Não executar a branch experimental com `install-system.sh --install`.
