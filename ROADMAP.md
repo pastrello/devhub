@@ -198,3 +198,12 @@ Não solicitar novos LXCs, GPU extra ou alteração Proxmox enquanto houver some
 - [x] GitHub Actions `tests` run #282, Python 3.12: **159 testes OK**, incluindo 12 testes novos de fixture positiva e prova de contenção.
 - [ ] Homologar `tasks sandbox-check --confirm-isolation-probe` como usuário devhub no IA-01: objetivo 13/13.
 - [ ] Homologar `tasks verify task-ref-001 --confirm-untrusted-execution` com fixture revisada: objetivo 141/141 e revisão humana obrigatória.
+
+
+### Resultados reais 0.1.9-lab (30/11/2026)
+
+- [x] Suíte inteira no IA-01: **159 testes, OK**.
+- [x] Referência correta revisada `task-ref-001` executada no Bubblewrap: **141/141 casos, nenhuma falha**, triagem estática aprovada e `functional_passed_review_required`.
+- [ ] Probe de contenção 13/13: **12/13 observados**, única falha `clean_environment`; **não considerar concluído**.
+- [ ] Diagnosticar somente os nomes de variáveis inesperadas/ausentes, preservando falha fechada e sem reconfigurar Proxmox.
+- [ ] Depois de resolver ambiente, auditar integridade do oracle separado do código candidato, e testar segurança contra comportamentos adversariais sem segredos.
