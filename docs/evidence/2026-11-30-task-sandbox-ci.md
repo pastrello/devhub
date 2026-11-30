@@ -84,3 +84,16 @@ NAMESPACES_OK 318 2
 ```
 
 **Interpretação:** o Rocky Linux 9 LXC IA-01 permitiu criar os namespaces necessários e iniciar um processo Python de teste sem root e sem alterações no Proxmox. Esta evidência **não** prova que código gerado não pode acessar arquivos, rede ou explorar falhas no isolamento; tampouco executa o oracle real. Somente a primeira verificação de infraestrutura está homologada. O teste funcional original permanece pendente; não executar código desconhecido em produção.
+
+
+## Primeira execução funcional real da Tarefa #001 — IA-01 (30/11/2026)
+
+Operador relatou no LXC Rocky 9, checkout `/software/devhub`, com usuário `devhub` e estado SQLite temporário:
+
+1. `tasks create --id task-001 --model qwen2.5-coder:3b`: `status=created`, `provider_status=not_checked`.
+2. `tasks evaluate task-001 --response-file tests/fixtures/task001-original.json`: `status=evaluated`, `acceptance_status=acceptance_failed`, `static_status=failed`, assinatura da função aceita, apenas 2 testes unittest, sem regex aprovada nem fullmatch, `generated_code_executed=false`. SHA256 da fonte: `f4ef046222c44567b76f77524b4f38fd00e0d2b0101e56876343898b244152fd`.
+3. `tasks verify task-001 --confirm-untrusted-execution` como usuário não-root: **`functional_evaluated`, `generated_code_executed=true`, `executed_in_sandbox=true`, `tests_executed=true`, `total_cases=141`, `failed_cases=19`, `functional_status=failed`, `acceptance_status=acceptance_failed`, `human_review_required=true`**.
+
+O relatório apresentou exemplos de entradas válidas indevidamente rejeitadas (`ia-01`, `ia-01-`, `ia--01`, `a--b`, `a-b-c`, `123-456-7890`, `bob456-789`) e inválidas aceitas (`ABC`, `abcDEF`, `A`, `Ü`, `á`), correspondendo ao defeito conhecido do modelo. Esse resultado demonstra integração ponta a ponta para **uma resposta já conhecida**. A etapa não fez inferência adicional do Ollama e não instalou versão global.
+
+**Escopo da evidência:** prova observada de execução funcional por oracle dentro do sandbox reportado e recusa correta do código incorreto; não demonstra segurança contra escape malicioso de namespace, exfiltração, abuso de recursos ou persistência. Antes de automatizar outras tarefas, adicionar testes de contenção de filesystem/rede/processos e referência correta. PR #12 permanece draft.
