@@ -41,6 +41,7 @@ def main():
         raise RuntimeError('No validate_worker_id callable')
     failures = []
     total = 0
+    failed = 0
     for value in cases():
         expected = PATTERN.fullmatch(value) is not None
         total += 1
@@ -49,11 +50,13 @@ def main():
             passed = type(actual) is bool and actual == expected
         except Exception:
             passed = False
-        if not passed and len(failures) < 12:
-            failures.append({'input_repr': repr(value)[:100], 'expected': expected})
+        if not passed:
+            failed += 1
+            if len(failures) < 12:
+                failures.append({'input_repr': repr(value)[:100], 'expected': expected})
     print(json.dumps({'schema': 1, 'total_cases': total,
-                      'failed_cases': len(failures), 'examples': failures,
-                      'all_passed': not failures}, separators=(',', ':')))
+                      'failed_cases': failed, 'examples': failures,
+                      'all_passed': failed == 0}, separators=(',', ':')))
 
 if __name__ == '__main__':
     main()
