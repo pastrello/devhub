@@ -177,3 +177,17 @@ Não solicitar novos LXCs, GPU extra ou alteração Proxmox enquanto houver some
 - [ ] Testar contenção de arquivos, rede, processos e recursos com fixtures adversariais em laboratório sem segredos.
 - [ ] Rodar oracle funcional contra implementação correta de referência e verificar status `functional_passed_review_required`.
 - [ ] Revisar defesa contra escapes e modos de falha do sandbox; não promover PR #12 para produção enquanto persistirem lacunas.
+
+
+## 0.1.9-lab — validação positiva e smoke de contenção (PR #13)
+
+- [x] Fixture positiva **revisada e não gerada por IA** para `validate_worker_id`.
+- [x] Comando `tasks sandbox-check --confirm-isolation-probe` que executa apenas programa de diagnóstico confiável em Bubblewrap, com as mesmas opções do verificador.
+- [x] Controle positivo de socket de loopback do host antes de testar isolamento da rede; sentinela privada temporária de arquivo.
+- [x] Verificações de UID, PID, capabilities, RLIMIT, ambiente e diretórios do host não montados.
+- [x] Testes unitários da estrutura do comando, autorização, parsing de relatório e fixture de referência.
+- [ ] Confirmar GitHub Actions nesta branch.
+- [ ] Confirmar 13/13 checks de contenção com Bubblewrap real no IA-01.
+- [ ] Confirmar `141/141` casos no IA-01 para referência positiva e estado `functional_passed_review_required`.
+- [ ] Segregar oracle e código não confiável em processos diferentes, evitando manipulação/forja de relatório pelo código gerado.
+- [ ] Adicionar provas de isolamento sob comportamentos adversariais controlados; revisão formal de segurança antes de qualquer tarefa ou commit autônomo.
