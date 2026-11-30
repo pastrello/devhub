@@ -510,3 +510,19 @@ runuser -u devhub -- /usr/bin/python3.12 /software/devhub/devhub.py \
 Resultado esperado da referência: `static_passed_review_required` seguido de `functional_status: passed`, `failed_cases: 0`, `tests_executed: true`, `acceptance_status: functional_passed_review_required`, `human_review_required: true`. `provider_status: not_checked` é normal: a referência foi importada e nenhuma IA foi chamada.
 
 **Segurança:** não execute o instalador nesta branch experimental, nem altere o Ollama, GPU ou kernel do LXC. O oracle funcional ainda compartilha um processo com o módulo do candidato; código realmente hostil pode tentar forjar o relatório. Portanto, só execute **fixtures conhecidas/revisadas** até segregarmos completamente executor e avaliador. O sandbox limita o processo, mas não deve ser considerado ambiente de produção.
+
+
+### Atenção — prova de isolamento 12/13 no IA-01
+
+Em 30/11/2026, o IA-01 passou **159 testes** e a fixture revisada correta obteve **141 casos funcionais aprovados, sem falhas**, permanecendo `functional_passed_review_required`. Entretanto, o probe de isolamento retornou **12/13** porque `clean_environment=false`. **Ainda não homologar sandbox para código arbitrário**.
+
+O PR #13 inclui diagnóstico atualizado que informa apenas `environment_diagnostics.unexpected_names` e `environment_diagnostics.missing_names`, sem valores. Após atualizar o checkout e confirmar CI, repetir apenas:
+
+```bash
+cd /software/devhub
+git pull --ff-only
+runuser -u devhub -- /usr/bin/python3.12 /software/devhub/devhub.py \
+  --state "$LAB" tasks sandbox-check --confirm-isolation-probe
+```
+
+A falha deve continuar produzindo saída não-zero. Não aceitar `LC_CTYPE` ou qualquer outra variável como exceção até confirmar a origem e revisar a política. Não instalar ou alterar o contêiner para contornar o check.
