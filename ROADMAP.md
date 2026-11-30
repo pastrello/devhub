@@ -151,3 +151,11 @@ Não solicitar novos LXCs, GPU extra ou alteração Proxmox enquanto houver some
 - [ ] Conferir de forma não invasiva se `/usr/bin/bwrap` existe, é confiável/não-setuid e se usuário `devhub` possui suporte a user namespaces no LXC.
 - [ ] Validar isolamento real do bubblewrap, incluindo acesso indevido a rede e arquivos, antes de executar código gerado.
 - [ ] Validar caso original incorreto e referência correta dentro do sandbox; aprovação humana permanece mandatória.
+
+### Pré-requisito instalado no IA-01 (30/11/2026)
+
+- [x] `/usr/bin/bwrap` disponível, pacote `bubblewrap-0.6.3-1.el9_8.1.x86_64`, root:root, modo 0755 sem setuid.
+- [x] Usuário não-root `devhub` presente (UID/GID 318).
+- [ ] Validar preflight do código `task_sandbox` executado como devhub.
+- [ ] Executar comando benigno com namespaces reais `bubblewrap` no LXC e verificar que o kernel os permite.
+- [ ] Só depois considerar teste funcional da Tarefa #001 com autorização explícita, ainda sem instalar a branch experimental.
