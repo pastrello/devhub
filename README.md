@@ -526,3 +526,20 @@ runuser -u devhub -- /usr/bin/python3.12 /software/devhub/devhub.py \
 ```
 
 A falha deve continuar produzindo saída não-zero. Não aceitar `LC_CTYPE` ou qualquer outra variável como exceção até confirmar a origem e revisar a política. Não instalar ou alterar o contêiner para contornar o check.
+
+
+### Ajuste seguro de PWD no probe experimental
+
+O IA-01 demonstrou 12/13 verificações aprovadas e relatou apenas o nome `PWD` como variável adicional. O Bubblewrap experimental agora fixa `PWD=/work` e o probe exige exatamente quatro pares chave/valor: `HOME=/nonexistent`, `LANG=C.UTF-8`, `PYTHONDONTWRITEBYTECODE=1` e `PWD=/work`. Qualquer variável extra, ausente ou valor diferente reprova. O relatório lista apenas nomes de divergências, incluindo `wrong_value_names`.
+
+Após CI, execute novamente **somente a prova confiável de isolamento**, não o código da IA:
+
+```bash
+cd /software/devhub
+git pull --ff-only
+python3.12 -m unittest discover -s tests -p 'test_sandbox_validation.py' -v
+runuser -u devhub -- /usr/bin/python3.12 /software/devhub/devhub.py \
+  --state "$LAB" tasks sandbox-check --confirm-isolation-probe
+```
+
+Esperado: `checks_passed=13` e `clean_environment=true`, condicionado ao resultado real do IA-01. Sem homologação de execução arbitrária: o oracle ainda compartilha o processo com o candidato; manter revisão humana e PR experimental.
