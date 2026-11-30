@@ -38,3 +38,14 @@ Real handshake negative/positive integration tests run on `127.0.0.1` only, bind
 Phase-1 Task Manager accepts only a pinned versioned test profile and an explicitly approved locally installed Ollama model on HTTP loopback. It does **not** run, import, evaluate with `eval`/`exec`, compile to bytecode, run a shell or save generated Python to a repository. `ast.parse` is used solely for bounded syntactic screening (16KiB output / 600 AST nodes); no semantic guarantees. The only positive acceptance state is `static_passed_review_required`: independent sandbox testing and human approval remain mandatory.
 
 File import requires an absolute regular file (no final symlinks, max 32KiB); imported response JSON is marked `operator_imported_unverified` and never treated as authenticated provider output. A task is immutable after creation and has at most five evaluation attempts. Each generated response, hash and assessment remains in private SQLite; do not pass secrets to task prompts, model output or logs. No cloud inference, arbitrary commands, repository changes, remote workers or service listeners. An authenticated network transport and an isolated executor are separate future threat models.
+
+
+## 0.1.8-lab — untrusted code functional testing threat model
+
+This is a Linux bubblewrap-only experiment, **NOT a production hardened sandbox**. The entry point `tasks verify` requires `--confirm-untrusted-execution` and a registered Task #001 response. It refuses root, absent `bwrap`, setuid `bwrap`, a Python interpreter outside `/usr`, absent trusted oracle and source larger than 16KiB/600 AST nodes. No host subprocess fallback or auto-install exists.
+
+The sandbox runs with new user/net/pid/ipc/uts namespaces, no host network or GPU mount, read-only system interpreter and /work, empty default root, minimal /dev and /proc from the PID namespace, empty /tmp and a cleared environment. It applies wall time, CPU, address-space, file size, file descriptor and process limits. The trusted harness performs independent worker ID cases, not tests authored by the model.
+
+Failure to create namespaces (common in restricted Proxmox LXCs) is **not** a reason to disable unprivileged namespace restrictions, switch to privileged LXC, enable setuid bubblewrap or execute arbitrary generated code as root. If the isolation preconditions fail, stop. The parent does not mount secrets, credentials or project repositories, but kernel bugs or errors in bubblewrap still matter. The host stores only bounded reports and the original response in a private SQLite file. Even a passing functional report requires separate human review, policy approval, security audit and future deployment controls before generated code can affect projects.
+
+No permanent daemon, LXC provisioning, external port, cloud provider or model download is introduced by this branch. The operational installers explicitly refuse installation of this experimental release.

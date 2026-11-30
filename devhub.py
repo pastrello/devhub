@@ -16,7 +16,7 @@ from datetime import datetime, timezone, timedelta
 from urllib.parse import urlsplit
 from urllib import request, error, parse
 
-VERSION = '0.1.7-lab'
+VERSION = '0.1.8-lab'
 CLI = {'codex': 'codex', 'claude': 'claude', 'antigravity': 'agy', 'kiro': 'kiro-cli', 'opencode': 'opencode'}
 CLOUD = ('deepseek', 'openrouter', 'openai-api', 'anthropic-api', 'gemini-api')
 
@@ -200,6 +200,9 @@ def configure_engine_parsers(sub):
     run_task.add_argument('--trust-local-endpoint', action='store_true')
     eval_task = tsub.add_parser('evaluate'); eval_task.add_argument('task_id')
     eval_task.add_argument('--response-file', required=True)
+    verify_task = tsub.add_parser('verify', help='Opt-in bubblewrap-only functional tests')
+    verify_task.add_argument('task_id')
+    verify_task.add_argument('--confirm-untrusted-execution', action='store_true')
 
 
 def manage(a, ollama, state):
@@ -212,6 +215,9 @@ def manage(a, ollama, state):
             return tm.show(state, a.task_id)
         if a.task_command == 'evaluate':
             return tm.evaluate_file(state, a.task_id, a.response_file)
+        if a.task_command == 'verify':
+            return tm.verify(state, a.task_id,
+                             confirm_untrusted_execution=a.confirm_untrusted_execution)
         if a.task_command == 'run':
             return tm.run(state, ollama, a.task_id,
                           approved=a.approve_local, trust_local_endpoint=a.trust_local_endpoint)

@@ -2,6 +2,8 @@
 set -euo pipefail
 umask 077
 cd -- "$(dirname -- "$0")"
+echo 'Experimental 0.1.8-lab: user installation disabled. Run tests directly from /software/devhub.' >&2
+exit 2
 if [[ $EUID == 0 ]]; then echo 'Run as an unprivileged user.' >&2; exit 1; fi
 python_bin=${PYTHON_BIN:-python3.12}
 command -v "$python_bin" >/dev/null || { echo 'Install Python 3.12 first (Rocky 9/10: sudo dnf install python3.12, if available).' >&2; exit 1; }

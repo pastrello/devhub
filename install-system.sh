@@ -5,8 +5,12 @@ umask 077
 [[ $# == 1 ]] || { echo 'Usage: install-system.sh --check | --install | --rollback' >&2; exit 2; }
 mode=$1
 case "$mode" in --check|--install|--rollback) ;; *) exit 2 ;; esac
+if [[ $mode == --install ]]; then
+  echo 'Experimental 0.1.8-lab: system installation disabled; test from checkout only.' >&2
+  exit 2
+fi
 cd -- "$(dirname -- "$0")"
-[[ -f devhub.py && -f engine_manager.py && -f online_catalog.py && -f ollama_registry.py && -f local_worker.py && -f worker_registry.py && -f task_manager.py ]] || { echo 'Missing DevHub sources' >&2; exit 1; }
+[[ -f devhub.py && -f engine_manager.py && -f online_catalog.py && -f ollama_registry.py && -f local_worker.py && -f worker_registry.py && -f task_manager.py && -f task_sandbox.py && -f task_sandbox_oracle.py ]] || { echo 'Missing DevHub sources' >&2; exit 1; }
 command -v python3.12 >/dev/null || { echo 'Python 3.12 required. Install from Rocky Linux package repositories.' >&2; exit 1; }
 python3.12 -c 'import sys; assert sys.version_info >= (3,12)'
 if [[ $mode == --check ]]; then
@@ -37,9 +41,9 @@ fi
 getent group devhub >/dev/null || { echo "Expected a dedicated devhub group." >&2; exit 1; }
 install -d -m 0755 "$base" "$base/releases"
 install -d -o devhub -g devhub -m 0700 /var/lib/devhub
-release="$base/releases/0.1.7-lab-$(date -u +%Y%m%dT%H%M%SZ)-$$"
+release="$base/releases/0.1.8-lab-$(date -u +%Y%m%dT%H%M%SZ)-$$"
 install -d -m 0755 "$release"
-install -m 0644 devhub.py engine_manager.py online_catalog.py ollama_registry.py local_worker.py worker_registry.py task_manager.py "$release/"
+install -m 0644 devhub.py engine_manager.py online_catalog.py ollama_registry.py local_worker.py worker_registry.py task_manager.py task_sandbox.py task_sandbox_oracle.py "$release/"
 # Keep the previous live release addressable for rollback.
 if [[ -L $current ]]; then
   target=$(readlink -f "$current")

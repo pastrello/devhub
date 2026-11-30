@@ -135,3 +135,37 @@ Escopo deliberadamente restrito: somente uma tarefa-padrão aceita; `static_pass
 ### Task Manager: CI aprovado, homologação no IA-01 pendente
 
 GitHub Actions run #192 / ID `45104026687` concluiu com **132 testes OK**, incluindo **21 testes** `test_task_manager` na branch experimental (Python 3.12 Ubuntu). Teste da fixture real da Tarefa #001, comandos CLI com SQLite temporário, recusa de endpoint remoto e não execução de código gerado foram exercitados. Evidência: `docs/evidence/2026-11-23-task001-manager-acceptance.md`. Os commits posteriores são apenas refinamentos da fixture original, limite de resposta persistida e documentação, cuja nova execução de CI deve ser verificada. A versão operacional de `/opt/devhub` continua 0.1.5.1; nenhuma instalação da versão de laboratório foi solicitada ao operador.
+
+
+## 0.1.8-lab — Gated functional testing (branch only)
+
+O operador solicitou prosseguir após a Fase 1 do Task Manager; implementada em `feat/task-sandbox-gated-0.1.8`, derivada de `feat/task-manager-0.1.7-lab`. A versão operacional no IA-01 continua **0.1.5.1**; nenhuma instalação foi realizada. Novo módulo `task_sandbox.py` somente com `bubblewrap` e isolamento Linux, `task_sandbox_oracle.py` com casos funcionais adversariais independentes e comando `tasks verify ID --confirm-untrusted-execution`. O estado funcional é separado de status do provedor, análise estática e aprovação humana. Sem bwrap, com root, ou quando namespaces falharem, nenhuma execução desprotegida é permitida; status inconclusivo não é aceitação. A branch bloqueia instaladores para impedir substituição acidental da versão operacional. Código e testes estão no PR #12, **homologação real do sandbox no IA-01 pendente**. O único LXC continua IA-01; não foram criados serviços, portas, certificados ou alterações de kernel.
+
+
+### CI confirmado — Task Manager 0.1.8-lab
+
+GitHub Actions `tests` run **#239 / 46346108070** (commit `278e5809ce96e6365fa3076279ea5d442c84afe2`) terminou com **147 testes OK** no runner Ubuntu/Python 3.12, incluindo **15 casos de `test_task_sandbox`** que testam fail-closed, bloqueio de root e de binário bwrap falso no PATH, comando com namespaces obrigatórios, validação de relatório, estados e recusa dos instaladores experimentais. `bash -n` dos instaladores também passou. Evidência: `docs/evidence/2026-11-30-task-sandbox-ci.md`.
+
+**Ainda não houve execução real de código gerado dentro de bubblewrap no IA-01 ou no CI.** Os testes usam mocks para o subprocesso e não comprovam isolamento real contra código hostil. Em caso de falha do namespace no LXC, manter bloqueio; não habilitar privilégios. IA-01 é o único laboratório, e DevHub global permanece em 0.1.5.1.
+
+### Homologação IA-01 — 147 testes automatizados (30/11/2026)
+
+O operador executou no LXC Rocky Linux IA-01 a suíte `python3.12 -m unittest discover -s tests -v` da branch experimental Task Sandbox 0.1.8-lab, informando resultado final `Ran 147 tests in 1.322s — OK`. Confirmada homologação da suíte automatizada nesse LXC, adicional ao GitHub Actions run #243 (147 testes). **Ainda não há evidência de `command -v bwrap`, permissões reais do executável, suporte a user namespaces no LXC ou execução de candidato dentro de bubblewrap.** Não habilitar execução funcional até checagem não invasiva do pré-requisito; nenhuma alteração em sysctl, privilégios, instalação ou serviços. A versão operacional instalada continua sendo considerada 0.1.5.1, conforme último dado validado; checkout experimental em `/software/devhub`.
+
+### IA-01 — bubblewrap instalado, isolamento ainda não comprovado (30/11/2026)
+
+Operador informou: `command -v bwrap` → `/usr/bin/bwrap`; `rpm -q bubblewrap` → `bubblewrap-0.6.3-1.el9_8.1.x86_64`; `ls -l /usr/bin/bwrap` → `-rwxr-xr-x 1 root root 78112 Oct 20 13:48 /usr/bin/bwrap`; `id devhub` → `uid=318(devhub) gid=318(devhub) groups=318(devhub)`. Isso confirma presença do pacote e propriedade/permissões sem setuid, compatíveis **em princípio** com o gate de binário da versão 0.1.8-lab. **Não comprova** que o LXC permite `--unshare-user --unshare-net --unshare-pid`, nem que o isolamento real funcionou. Próximo passo: preflight `task_sandbox.preflight()` como devhub e um comando benigno em bwrap com namespaces, sem código gerado; não alterar sysctl, user namespace config, privilégio do contêiner nem instalar experimental.
+
+
+### IA-01 — preflight e namespaces reais aprovados (30/11/2026)
+
+O operador executou `runuser -u devhub -- /usr/bin/python3.12 -c 'import task_sandbox; ... task_sandbox.preflight()'` no checkout `/software/devhub`. Saída: `PREFLIGHT_OK`; `Bubblewrap: /usr/bin/bwrap`; `Python: /usr/bin/python3.12`. Executou também como usuário `devhub` um comando benigno `/usr/bin/bwrap` com `--unshare-user --unshare-net --unshare-pid --unshare-uts --unshare-ipc --die-with-parent --new-session --cap-drop ALL --clearenv`, montagens isoladas e Python `-I -S -B`, obtendo `NAMESPACES_OK 318 2`. Isso comprova preflight real e criação de namespaces sem alterar configurações Proxmox/LXC. **Não comprova resistência a escapes, isolamento de filesystem/rede sob ataques, nem execução do oracle funcional para código da IA.** Próxima prova de conceito restrita à Tarefa #001 importada de fixture: execução opt-in `tasks verify` como `devhub` e com SQLite descartável; sem instalar versão experimental e sem confiar em respostas geradas. PR #12 permanece draft e 0.1.5.1 operacional preservada.
+
+
+### IA-01 — primeira execução funcional Task #001 com Bubblewrap real (30/11/2026)
+
+O operador importou a resposta original e incorreta do Qwen para um estado SQLite descartável `$LAB`, pertencente a `devhub` (UID 318), com `tasks create --id task-001 --model qwen2.5-coder:3b` e `tasks evaluate task-001 --response-file .../tests/fixtures/task001-original.json`. Triagem AST: `acceptance_failed`; assinatura da função aprovada, porém somente 2 métodos unittest de 3 exigidos, regex oficial não encontrada, `fullmatch` ausente. SHA256 de código informado: `f4ef046222c44567b76f77524b4f38fd00e0d2b0101e56876343898b244152fd`.
+
+O operador executou **`tasks verify task-001 --confirm-untrusted-execution`** via `runuser -u devhub`. Saída real: `task_status=functional_evaluated`, `generated_code_executed=true`, `functional_status=failed`, `acceptance_status=acceptance_failed`, `executed_in_sandbox=true`, `tests_executed=true`, `total_cases=141`, `failed_cases=19`, `reason=independent_cases`, `human_review_required=true`. Exemplos de falsos negativos: `ia-01`, `ia--01`, `a-b-c`, `123-456-7890`; falsos positivos: `ABC`, `abcDEF`, `Ü`, `á`. **Primeiro teste funcional real da fixture conhecida no sandbox do LXC aprovado como fluxo de execução e detecção de falhas.** Sem nova inferência Ollama, sem instalar a branch, sem commit automático.
+
+Limite: um oracle rodar com sucesso no Bubblewrap **não comprova isolamento contra código hostil, escapes, leitura de filesystem host ou rede**. Próximos critérios: testes adversariais de contenção, validação de um candidato funcionalmente correto e revisão de segurança; manter PR #12 draft e instalação operacional 0.1.5.1 intacta.

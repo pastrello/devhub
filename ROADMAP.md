@@ -130,3 +130,50 @@ Não solicitar novos LXCs, GPU extra ou alteração Proxmox enquanto houver some
 - [ ] Loop de correção supervisionado e limites de tentativas.
 - [ ] Integração Git segura, aprovação humana e revisão cruzada.
 - [ ] Integração com workers autenticados quando a etapa do Issue #5 amadurecer.
+
+
+## 0.1.8-lab — functional acceptance with fail-closed sandbox (Issue #10)
+
+- [x] Independent deterministic worker-ID oracle with >130 edge-case inputs unrelated to model-authored unit tests.
+- [x] Explicit `tasks verify --confirm-untrusted-execution`, separate functional status and mandatory human review.
+- [x] Experimental bubblewrap-only runner: non-root, user/network/PID/IPC/UTS namespaces, readonly mounts, limits and timeouts.
+- [x] Fail closed when isolated runtime unavailable; system and user installers blocked in experimental branch.
+- [ ] CI tests and Rocky IA-01 preflight/homologation of an actual bubblewrap execution, with no change to kernel restrictions.
+- [ ] Security review of sandbox under Proxmox LXC and adversarial attempts at filesystem/network/process escape.
+- [ ] Verify independent oracle on both the original failing answer and a correct candidate in an actual sandbox.
+- [ ] Approve expansion to additional task profiles only after isolated code evaluation has been shown safe.
+- [ ] Approval workflow before Git changes, task retries and multi-worker scheduling.
+
+### Homologação da suíte Task Sandbox — IA-01 (30/11/2026)
+
+- [x] Suíte Python3.12 `unittest discover -s tests -v` no Rocky IA-01: **147 testes, OK**, segundo retorno do operador (1,322s).
+- [x] GitHub Actions run #243: 147 testes aprovados.
+- [ ] Conferir de forma não invasiva se `/usr/bin/bwrap` existe, é confiável/não-setuid e se usuário `devhub` possui suporte a user namespaces no LXC.
+- [ ] Validar isolamento real do bubblewrap, incluindo acesso indevido a rede e arquivos, antes de executar código gerado.
+- [ ] Validar caso original incorreto e referência correta dentro do sandbox; aprovação humana permanece mandatória.
+
+### Pré-requisito instalado no IA-01 (30/11/2026)
+
+- [x] `/usr/bin/bwrap` disponível, pacote `bubblewrap-0.6.3-1.el9_8.1.x86_64`, root:root, modo 0755 sem setuid.
+- [x] Usuário não-root `devhub` presente (UID/GID 318).
+- [ ] Validar preflight do código `task_sandbox` executado como devhub.
+- [ ] Executar comando benigno com namespaces reais `bubblewrap` no LXC e verificar que o kernel os permite.
+- [ ] Só depois considerar teste funcional da Tarefa #001 com autorização explícita, ainda sem instalar a branch experimental.
+
+
+### Evidência adicional do IA-01 — namespaces ativos (30/11/2026)
+
+- [x] `task_sandbox.preflight()` como `devhub`: `PREFLIGHT_OK`; binário `/usr/bin/bwrap` e interpretador `/usr/bin/python3.12` aprovados.
+- [x] Bubblewrap em processo real não-root: `--unshare-user/net/pid/uts/ipc`, `--cap-drop ALL` e Python isolado concluíram com `NAMESPACES_OK 318 2`.
+- [ ] Avaliar com segurança a resposta **conhecida** da Tarefa #001 via `tasks verify --confirm-untrusted-execution` em estado SQLite de laboratório, sem novas permissões nem instalação.
+- [ ] Testar também bloqueio real de acesso a arquivos, rede, subprocessos e escape de sandbox antes de generalizar execução de código gerado.
+- [ ] Executar a mesma bateria para código de referência correto e examinar estados/histórico; revisão humana obrigatória.
+
+
+### Task #001 — teste funcional real concluído (30/11/2026)
+
+- [x] Criar tarefa em estado SQLite temporário no IA-01, importar fixture original do Qwen e reprovar triagem AST.
+- [x] Executar `tasks verify --confirm-untrusted-execution` como `devhub` com Bubblewrap real: `executed_in_sandbox=true`, `tests_executed=true`, **141 casos, 19 falhas**, `acceptance_failed` e revisão humana mantida.
+- [ ] Testar contenção de arquivos, rede, processos e recursos com fixtures adversariais em laboratório sem segredos.
+- [ ] Rodar oracle funcional contra implementação correta de referência e verificar status `functional_passed_review_required`.
+- [ ] Revisar defesa contra escapes e modos de falha do sandbox; não promover PR #12 para produção enquanto persistirem lacunas.
