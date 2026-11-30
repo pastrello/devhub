@@ -65,3 +65,22 @@ uid=318(devhub) gid=318(devhub) groups=318(devhub)
 ```
 
 Pacote existe e o binário tem proprietário root, modo 0755, não-setuid. A existência do binário não é homologação do isolamento: testes de namespace e `preflight()` real sob UID 318 ainda pendentes. Nenhum novo contêiner ou ajuste de privilégios solicitado.
+
+
+## Teste real de inicialização de namespaces no IA-01
+
+Após confirmar instalação do pacote, o operador executou o preflight `task_sandbox.preflight()` como `devhub`, obtendo:
+
+```text
+PREFLIGHT_OK
+Bubblewrap: /usr/bin/bwrap
+Python: /usr/bin/python3.12
+```
+
+Depois executou `bwrap` como `devhub` (UID 318) usando `--unshare-user`, `--unshare-net`, `--unshare-pid`, `--unshare-uts`, `--unshare-ipc`, `--cap-drop ALL`, ambiente limpo e montagens restritas; o Python isolado devolveu:
+
+```text
+NAMESPACES_OK 318 2
+```
+
+**Interpretação:** o Rocky Linux 9 LXC IA-01 permitiu criar os namespaces necessários e iniciar um processo Python de teste sem root e sem alterações no Proxmox. Esta evidência **não** prova que código gerado não pode acessar arquivos, rede ou explorar falhas no isolamento; tampouco executa o oracle real. Somente a primeira verificação de infraestrutura está homologada. O teste funcional original permanece pendente; não executar código desconhecido em produção.
