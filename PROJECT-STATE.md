@@ -192,3 +192,12 @@ GitHub Actions run #282 / ID `46347949515` executou no Ubuntu/Python 3.12 **159 
 Confirmação do operador: `python3.12 -m unittest discover -s tests -v` -> **159 testes OK em 1,399s**. Teste funcional real da referência revisada `task-ref-001`: triagem AST 4/4, oracle Bubblewrap **141 casos, 0 falhas**, `functional_passed_review_required`, revisão humana mantida, sem Ollama nem alteração Git. **Prova de contenção falhou**: `tasks sandbox-check` informou 12/13 checks, com isolamento observado de sentinela, `/etc`, `/home`, `/var`, GPU, loopback host, PID, UID, capabilities, RLIMIT e cwd; `clean_environment=false`. Não classificar sandbox como homologado. Evidência: `docs/evidence/2026-11-30-task-sandbox-validation.md`.
 
 Acrescentado diagnóstico com **nomes exclusivamente** das variáveis de ambiente extras/ausentes, preservando validação estrita e status failed. Aguardar novo teste em IA-01, sem alterar LXC, permissões, sistema ou executar código arbitrário. PR #13 permanece draft e versão operacional 0.1.5.1 intacta.
+
+
+### Correção de bug no probe real (30/11/2026)
+
+Após atualizar a branch para incluir `environment_diagnostics`, o operador obteve **15/15 testes de `test_sandbox_validation.py` aprovados**, mas `tasks sandbox-check --confirm-isolation-probe` passou a retornar repetidamente `{"status":"error","reason":"Bubblewrap containment probe failed closed"}`. A revisão do exato `sandbox_probe_child.py` em GitHub identificou **dois textos literais `\\n` fora de string** na instrução `print(json.dumps(...))`, causando `SyntaxError` antes da emissão do relatório. O subprocesso terminou com exit code não-zero e o supervisor recusou interpretar resultado, conforme política fail-closed.
+
+Correção aplicada: reescrita da instrução `print(json.dumps(...))` em uma linha sintaticamente válida; adicionado teste `test_trusted_probe_child_compiles_before_launch` que chama `compile(source, filename, 'exec')` sobre o **arquivo realmente usado no namespace**, sem executar o programa. Isso cobre uma lacuna dos testes anteriores, que simulavam `Popen` e não compilavam o filho. A falha original `clean_environment=false` **continua sem explicação** e será diagnosticada por listas de nomes `environment_diagnostics.unexpected_names` e `missing_names` depois de confirmação CI e novo teste no IA-01.
+
+Nenhuma mudança em Bubblewrap, sysctl, permissões, regras de isolamento, LXC ou sistema operacional. Não interpretar esse bug de sintaxe como prova de falha de namespace.
