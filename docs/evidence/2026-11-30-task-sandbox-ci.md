@@ -48,3 +48,20 @@ OK
 ```
 
 Esta confirmação valida **testes automatizados no LXC**; não implica teste real de execução dentro do isolamento bubblewrap. Disponibilidade do `/usr/bin/bwrap` e compatibilidade com user namespaces do LXC ainda não foram informadas. Não instalar, elevar privilégios ou alterar o kernel do contêiner para forçar o sandbox. A próxima ação segura é inspecionar `command -v bwrap`, `rpm -q bubblewrap`, `ls -l /usr/bin/bwrap` e `id devhub` apenas para diagnóstico.
+
+## Pré-requisitos bubblewrap observados no IA-01
+
+O operador forneceu o seguinte diagnóstico (somente leitura):
+
+```text
+command -v bwrap
+/usr/bin/bwrap
+rpm -q bubblewrap
+bubblewrap-0.6.3-1.el9_8.1.x86_64
+ls -l /usr/bin/bwrap
+-rwxr-xr-x 1 root root 78112 Oct 20 13:48 /usr/bin/bwrap
+id devhub
+uid=318(devhub) gid=318(devhub) groups=318(devhub)
+```
+
+Pacote existe e o binário tem proprietário root, modo 0755, não-setuid. A existência do binário não é homologação do isolamento: testes de namespace e `preflight()` real sob UID 318 ainda pendentes. Nenhum novo contêiner ou ajuste de privilégios solicitado.
