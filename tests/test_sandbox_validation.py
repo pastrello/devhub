@@ -12,6 +12,7 @@ from unittest.mock import MagicMock, patch
 
 import devhub
 import sandbox_probe as probe
+import sandbox_probe_child as probe_child
 import task_manager as tasks
 import task_sandbox as sandbox
 
@@ -20,6 +21,51 @@ REFERENCE = Path(__file__).parent / 'fixtures' / 'task001-reference.json'
 ORIGINAL = Path(__file__).parent / 'fixtures' / 'task001-original.json'
 
 class SandboxValidationTests(unittest.TestCase):
+
+    def test_exact_pinned_environment_passes(self):
+        ok, diagnostics = probe_child.check_environment(probe_child.EXPECTED_ENV)
+        self.assertTrue(ok)
+        self.assertEqual(diagnostics, {
+            'unexpected_names': [],
+            'missing_names': [],
+            'wrong_value_names': [],
+        })
+
+    def test_pwd_absent_or_wrong_fails_without_exposing_value(self):
+        for environment in (
+            {k: v for k, v in probe_child.EXPECTED_ENV.items() if k != 'PWD'},
+            {**probe_child.EXPECTED_ENV, 'PWD': '/tmp/other'},
+            {**probe_child.EXPECTED_ENV, 'PWD': '/work/../host'},
+        ):
+            with self.subTest(environment=sorted(environment)):
+                ok, diagnostics = probe_child.check_environment(environment)
+                self.assertFalse(ok)
+                self.assertIn('PWD',
+                              diagnostics['missing_names'] +
+                              diagnostics['wrong_value_names'])
+                self.assertNotIn('/tmp/other', json.dumps(diagnostics))
+
+    def test_other_environment_values_and_unexpected_keys_fail(self):
+        for environment in (
+            {**probe_child.EXPECTED_ENV, 'HOME': '/home/devhub'},
+            {**probe_child.EXPECTED_ENV, 'LANG': 'C'},
+            {**probe_child.EXPECTED_ENV, 'TOKEN': 'not-a-secret'},
+        ):
+            ok, diagnostics = probe_child.check_environment(environment)
+            self.assertFalse(ok)
+            self.assertTrue(any(diagnostics.values()))
+            self.assertNotIn('not-a-secret', json.dumps(diagnostics))
+
+    def test_bwrap_explicit_pwd_and_cleared_parent_environment(self):
+        args = sandbox.command('/usr/bin/bwrap', '/usr/bin/python3.12',
+                               Path('/tmp/work'))
+        self.assertIn('--clearenv', args)
+        self.assertEqual(args.count('--clearenv'), 1)
+        env_pairs = [(args[i+1], args[i+2]) for i, x in enumerate(args[:-2])
+                     if x == '--setenv']
+        self.assertEqual(dict(env_pairs)['PWD'], '/work')
+        self.assertEqual(dict(env_pairs)['HOME'], '/nonexistent')
+        self.assertEqual(dict(env_pairs)['LANG'], 'C.UTF-8')
 
     def test_trusted_probe_child_compiles_before_launch(self):
         # In earlier code a literal backslash-n slipped outside a Python
