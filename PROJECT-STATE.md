@@ -169,3 +169,14 @@ O operador importou a resposta original e incorreta do Qwen para um estado SQLit
 O operador executou **`tasks verify task-001 --confirm-untrusted-execution`** via `runuser -u devhub`. Saída real: `task_status=functional_evaluated`, `generated_code_executed=true`, `functional_status=failed`, `acceptance_status=acceptance_failed`, `executed_in_sandbox=true`, `tests_executed=true`, `total_cases=141`, `failed_cases=19`, `reason=independent_cases`, `human_review_required=true`. Exemplos de falsos negativos: `ia-01`, `ia--01`, `a-b-c`, `123-456-7890`; falsos positivos: `ABC`, `abcDEF`, `Ü`, `á`. **Primeiro teste funcional real da fixture conhecida no sandbox do LXC aprovado como fluxo de execução e detecção de falhas.** Sem nova inferência Ollama, sem instalar a branch, sem commit automático.
 
 Limite: um oracle rodar com sucesso no Bubblewrap **não comprova isolamento contra código hostil, escapes, leitura de filesystem host ou rede**. Próximos critérios: testes adversariais de contenção, validação de um candidato funcionalmente correto e revisão de segurança; manter PR #12 draft e instalação operacional 0.1.5.1 intacta.
+
+
+## 0.1.9-lab — fixture positiva e prova de contenção controlada (PR #13)
+
+A partir do primeiro teste funcional real Task #001 (**141 casos; 19 falhas** na saída incorreta do Qwen, Bubblewrap funcional no IA-01), criada branch `feat/task-sandbox-validation-0.1.9`. Inclui:
+- `tests/fixtures/task001-reference.json`: código de referência revisado, **não é resposta do Qwen**, com função correta e três testes `unittest`.
+- `sandbox_probe_child.py` e `sandbox_probe.py`: diagnóstico não destrutivo que usa a configuração de namespaces `task_sandbox.command`, verifica sentinela/host filesystem, loopback do host, PID, UID, capabilities, recursos, ambiente e `/work`. Não executa código produzido por modelo.
+- `devhub.py tasks sandbox-check --confirm-isolation-probe`: prova de isolamento com confirmação explícita e falha fechada.
+- `tests/test_sandbox_validation.py`: regressões de segurança e da fixture positiva.
+
+**Estado:** código em PR #13 experimental; resultados de execução real no IA-01 ainda não recebidos. A execução funcional do oracle e código gerado ocorre no mesmo interpretador; um candidato malicioso pode interferir na avaliação/saída. Essa limitação é registrada como bloqueio de expansão para tarefas arbitrárias e integração Git. DevHub operacional 0.1.5.1 permanece intacto, sem novos contêineres, portas, modelos ou alterações no Proxmox.
