@@ -42,7 +42,7 @@ File import requires an absolute regular file (no final symlinks, max 32KiB); im
 
 ## 0.1.8-lab — untrusted code functional testing threat model
 
-This is a Linux bubblewrap-only experiment, **NOT a production hardened sandbox**. The entry point \`tasks verify\` requires \`--confirm-untrusted-execution\` and a registered Task #001 response. It refuses root, absent \`bwrap\`, setuid \`bwrap\`, a Python interpreter outside \`/usr\`, absent trusted oracle and source larger than 16KiB/600 AST nodes. No host subprocess fallback or auto-install exists.
+This is a Linux bubblewrap-only experiment, **NOT a production hardened sandbox**. The entry point `tasks verify` requires `--confirm-untrusted-execution` and a registered Task #001 response. It refuses root, absent `bwrap`, setuid `bwrap`, a Python interpreter outside `/usr`, absent trusted oracle and source larger than 16KiB/600 AST nodes. No host subprocess fallback or auto-install exists.
 
 The sandbox runs with new user/net/pid/ipc/uts namespaces, no host network or GPU mount, read-only system interpreter and /work, empty default root, minimal /dev and /proc from the PID namespace, empty /tmp and a cleared environment. It applies wall time, CPU, address-space, file size, file descriptor and process limits. The trusted harness performs independent worker ID cases, not tests authored by the model.
 
