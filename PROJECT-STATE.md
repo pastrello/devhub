@@ -185,3 +185,10 @@ A partir do primeiro teste funcional real Task #001 (**141 casos; 19 falhas** na
 ### CI confirmado: 0.1.9-lab, primeira etapa de referência/isolamento
 
 GitHub Actions run #282 / ID `46347949515` executou no Ubuntu/Python 3.12 **159 testes, OK**, incluindo **12 novos testes `test_sandbox_validation`**. Inclui triagem estática da referência, CLI de contenção e interpretação do relatório com retorno de erro quando reprovado. Evidência: `docs/evidence/2026-11-30-task-sandbox-validation.md`. Faltam ambos os testes **reais no IA-01**: (1) probe confiável com 13 checks, (2) referência positiva dentro de Bubblewrap. Nenhum código do modelo deve ser executado fora do sandbox, e o resultado funcional não constitui homologação de segurança contra código hostil.
+
+
+### 0.1.9-lab — primeiro teste positivo no IA-01, contenção 12/13 (30/11/2026)
+
+Confirmação do operador: `python3.12 -m unittest discover -s tests -v` -> **159 testes OK em 1,399s**. Teste funcional real da referência revisada `task-ref-001`: triagem AST 4/4, oracle Bubblewrap **141 casos, 0 falhas**, `functional_passed_review_required`, revisão humana mantida, sem Ollama nem alteração Git. **Prova de contenção falhou**: `tasks sandbox-check` informou 12/13 checks, com isolamento observado de sentinela, `/etc`, `/home`, `/var`, GPU, loopback host, PID, UID, capabilities, RLIMIT e cwd; `clean_environment=false`. Não classificar sandbox como homologado. Evidência: `docs/evidence/2026-11-30-task-sandbox-validation.md`.
+
+Acrescentado diagnóstico com **nomes exclusivamente** das variáveis de ambiente extras/ausentes, preservando validação estrita e status failed. Aguardar novo teste em IA-01, sem alterar LXC, permissões, sistema ou executar código arbitrário. PR #13 permanece draft e versão operacional 0.1.5.1 intacta.
