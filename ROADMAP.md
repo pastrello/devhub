@@ -159,3 +159,12 @@ Não solicitar novos LXCs, GPU extra ou alteração Proxmox enquanto houver some
 - [ ] Validar preflight do código `task_sandbox` executado como devhub.
 - [ ] Executar comando benigno com namespaces reais `bubblewrap` no LXC e verificar que o kernel os permite.
 - [ ] Só depois considerar teste funcional da Tarefa #001 com autorização explícita, ainda sem instalar a branch experimental.
+
+
+### Evidência adicional do IA-01 — namespaces ativos (30/11/2026)
+
+- [x] `task_sandbox.preflight()` como `devhub`: `PREFLIGHT_OK`; binário `/usr/bin/bwrap` e interpretador `/usr/bin/python3.12` aprovados.
+- [x] Bubblewrap em processo real não-root: `--unshare-user/net/pid/uts/ipc`, `--cap-drop ALL` e Python isolado concluíram com `NAMESPACES_OK 318 2`.
+- [ ] Avaliar com segurança a resposta **conhecida** da Tarefa #001 via `tasks verify --confirm-untrusted-execution` em estado SQLite de laboratório, sem novas permissões nem instalação.
+- [ ] Testar também bloqueio real de acesso a arquivos, rede, subprocessos e escape de sandbox antes de generalizar execução de código gerado.
+- [ ] Executar a mesma bateria para código de referência correto e examinar estados/histórico; revisão humana obrigatória.
