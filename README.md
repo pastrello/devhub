@@ -413,12 +413,12 @@ Dados de teste persistem apenas no diretório `$TASK_STATE`; não inclua segredo
 
 ## Task Manager 0.1.8-lab — execução funcional isolada, com aprovação explícita
 
-A evolução do Issue #10 oferece \`tasks verify ID --confirm-untrusted-execution\` para avaliar código Python **somente dentro de \`bubblewrap\`**, usando casos adversariais independentes. É experimental: **não foi implantado** e \`install.sh\` / \`install-system.sh --install\` desta branch recusam instalação. O DevHub operacional em \`/opt/devhub\` continua 0.1.5.1.
+A evolução do Issue #10 oferece `tasks verify ID --confirm-untrusted-execution` para avaliar código Python **somente dentro de `bubblewrap`**, usando casos adversariais independentes. É experimental: **não foi implantado** e `install.sh` / `install-system.sh --install` desta branch recusam instalação. O DevHub operacional em `/opt/devhub` continua 0.1.5.1.
 
-- \`task_sandbox_oracle.py\` contém a bateria independente da Tarefa #001 (mais de 130 entradas, incluindo hífens, maiúsculas, limites de tamanho, Unicode e pontuação).
-- \`task_sandbox.py\` não executa código diretamente no processo Python; exige \`bubblewrap\` não-setuid, usuário não-root, namespaces separados de usuário, rede, PID, IPC e UTS, montagem somente de leitura de runtime/arquivos temporários e sem bind do host \`/etc\`, \`/home\`, \`/root\`, \`/var\` ou GPU. Limites de CPU, memória, arquivos, número de processos e tempo. Não executa \`shell=True\`.
-- Se \`bubblewrap\`, namespace de usuário ou isolamento estiverem indisponíveis, **não existe fallback**. Um teste inconclusivo não recebe crédito de teste funcional.
-- Resultados guardados com \`functional_status\`, contagem de casos, exemplos reprovados e \`tests_executed\`. Mesmo se passar na análise estática e nos testes funcionais, o estado máximo é **\`functional_passed_review_required\`**, nunca aprovação automática ou commit.
+- `task_sandbox_oracle.py` contém a bateria independente da Tarefa #001 (mais de 130 entradas, incluindo hífens, maiúsculas, limites de tamanho, Unicode e pontuação).
+- `task_sandbox.py` não executa código diretamente no processo Python; exige `bubblewrap` não-setuid, usuário não-root, namespaces separados de usuário, rede, PID, IPC e UTS, montagem somente de leitura de runtime/arquivos temporários e sem bind do host `/etc`, `/home`, `/root`, `/var` ou GPU. Limites de CPU, memória, arquivos, número de processos e tempo. Não executa `shell=True`.
+- Se `bubblewrap`, namespace de usuário ou isolamento estiverem indisponíveis, **não existe fallback**. Um teste inconclusivo não recebe crédito de teste funcional.
+- Resultados guardados com `functional_status`, contagem de casos, exemplos reprovados e `tests_executed`. Mesmo se passar na análise estática e nos testes funcionais, o estado máximo é **`functional_passed_review_required`**, nunca aprovação automática ou commit.
 
 ### Testes unitários seguros no IA-01 (sem executar Python gerado)
 
@@ -435,9 +435,9 @@ command -v bwrap || echo "bubblewrap ausente: execução de código gerado conti
 
 ### Procedimento de verificação funcional — apenas se isolamento disponível
 
-**Não execute estes passos como root, nem altere sysctl/capabilities/contêiner para habilitar namespaces sem revisão.** O ambiente Rocky Linux 9 LXC pode não permitir novos user namespaces. Nunca use \`unshare\` do host como substituto ou rode código de IA diretamente com Python host.
+**Não execute estes passos como root, nem altere sysctl/capabilities/contêiner para habilitar namespaces sem revisão.** O ambiente Rocky Linux 9 LXC pode não permitir novos user namespaces. Nunca use `unshare` do host como substituto ou rode código de IA diretamente com Python host.
 
-Após verificar instalação e isolamento de \`bubblewrap\`, crie um estado descartável pertencente ao usuário isolado \`devhub\`:
+Após verificar instalação e isolamento de `bubblewrap`, crie um estado descartável pertencente ao usuário isolado `devhub`:
 
 ```bash
 LAB=$(mktemp -d /tmp/devhub-tasklab.XXXXXXXX)
@@ -453,6 +453,6 @@ runuser -u devhub -- /usr/bin/python3.12 /software/devhub/devhub.py \
 ```
 
 
-A resposta original do Qwen deve reprovar nos testes independentes **se** o mecanismo de isolamento funcionar. Se o ambiente não permitir o sandbox, a operação falhará fechada, sem executar o código gerado. Para examinar o resultado, use \`runuser -u devhub -- /usr/bin/python3.12 /software/devhub/devhub.py --state "$LAB" tasks show task-001\`.
+A resposta original do Qwen deve reprovar nos testes independentes **se** o mecanismo de isolamento funcionar. Se o ambiente não permitir o sandbox, a operação falhará fechada, sem executar o código gerado. Para examinar o resultado, use `runuser -u devhub -- /usr/bin/python3.12 /software/devhub/devhub.py --state "$LAB" tasks show task-001`.
 
-**Nenhum pacote é instalado por esses comandos**, salvo quando o administrador decida provisionar \`bubblewrap\` separadamente e mediante análise das restrições do LXC. Recomendamos manter a branch apenas para testes unitários até o isolamento real ser homologado, inclusive contra arquivos, subprocessos, rede e escalonamento de privilégios. Não executamos testes funcionais no IA-01 a partir do GitHub.
+**Nenhum pacote é instalado por esses comandos**, salvo quando o administrador decida provisionar `bubblewrap` separadamente e mediante análise das restrições do LXC. Recomendamos manter a branch apenas para testes unitários até o isolamento real ser homologado, inclusive contra arquivos, subprocessos, rede e escalonamento de privilégios. Não executamos testes funcionais no IA-01 a partir do GitHub.
