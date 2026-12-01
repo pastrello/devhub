@@ -490,7 +490,7 @@ def main(argv=None):
         elif a.cmd == 'console':
             if not sys.stdin.isatty():
                 raise Blocked('console requires an interactive terminal (TTY)')
-            out = hc.Hub(ollama, state, em, oc, rg, manage).run()
+            out = hc.Hub(ollama, state, em, oc, rg, manage, blocked_error=Blocked).run()
         elif a.cmd == 'costs': out = state.costs()
         elif a.cmd in ('engines', 'models', 'gpu', 'workers', 'wizard', 'tasks'):
             out = manage(a, ollama, state)
