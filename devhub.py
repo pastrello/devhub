@@ -13,11 +13,12 @@ import local_worker as lw
 import worker_registry as wr
 import task_manager as tm
 import sandbox_probe as sp
+import devhub_console as hc
 from datetime import datetime, timezone, timedelta
 from urllib.parse import urlsplit
 from urllib import request, error, parse
 
-VERSION = '0.1.9-lab'
+VERSION = '0.2.0-lab'
 CLI = {'codex': 'codex', 'claude': 'claude', 'antigravity': 'agy', 'kiro': 'kiro-cli', 'opencode': 'opencode'}
 CLOUD = ('deepseek', 'openrouter', 'openai-api', 'anthropic-api', 'gemini-api')
 
@@ -189,6 +190,7 @@ def configure_engine_parsers(sub):
     forget = wsub.add_parser('forget'); forget.add_argument('worker_id')
     forget.add_argument('--confirm-forget', action='store_true')
     sub.add_parser('wizard', help='Interactive read-first walkthrough for local engines/models')
+    sub.add_parser('console', help='Readable interactive hub: discover, plan, choose, download, delete and local prompts')
     tasks = sub.add_parser('tasks', help='Local task lifecycle: no generated code execution')
     tsub = tasks.add_subparsers(dest='task_command', required=True)
     create = tsub.add_parser('create', help='Register a fixed acceptance profile')
@@ -485,6 +487,10 @@ def main(argv=None):
             if a.cmd == 'doctor': out['gpu'] = em.gpu_inventory()
             if a.cmd == 'discover': state.save('discovery', out)
         elif a.cmd == 'catalog': out = state.catalog()
+        elif a.cmd == 'console':
+            if not sys.stdin.isatty():
+                raise Blocked('console requires an interactive terminal (TTY)')
+            out = hc.Hub(ollama, state, em, oc, rg, manage).run()
         elif a.cmd == 'costs': out = state.costs()
         elif a.cmd in ('engines', 'models', 'gpu', 'workers', 'wizard', 'tasks'):
             out = manage(a, ollama, state)
