@@ -227,3 +227,19 @@ Não solicitar novos LXCs, GPU extra ou alteração Proxmox enquanto houver some
 - [ ] Segregar oracle/avaliador e código gerado em processos independentes com julgamento fora do processo não confiável.
 - [ ] Validar robustez contra execução adversarial, adulteração de saída, subprocessos, arquivos, rede e limites, sob laboratório supervisionado.
 - [ ] Revisar limites do namespace e ameaças do kernel; não tratar smoke como homologação para execução arbitrária nem promover PRs experimentais sem auditoria.
+
+
+## Operator UX 0.2.0-lab — Central de Modelos (PR #14)
+
+- [x] Console Python 3.12 stdlib com menu por números, largura legível, tabelas e cor opcional em terminal.
+- [x] Busca Hugging Face e modelos locais curados, leitura de GPUs, inventário Ollama e recomendação por tarefa.
+- [x] Prova de conceito de pesquisa de modelos `:free` na OpenRouter por API oficial **somente metadados**; rótulos de preço zero e licença não verificada.
+- [x] Downloads por `models preflight/install`, duas autorizações literais; exclusão por `models delete` com confirmação do tag completo.
+- [x] Modelo escolhido persistido; seleção automática **heurística** para prompts locais com aprovação `SIM`; sem API cloud ou fallback pago.
+- [x] Testes unitários de interface, ações destrutivas, ausência de cloud, schema/custo em resultados externos.
+- [ ] Confirmar CI e experiência do console diretamente no IA-01, sem instalação global.
+- [ ] 0.2.1: ampliar descoberta oficial de tags Ollama, mostrar progresso real, benchmark comparativo, compatibilidade RAM/VRAM/disco e licenças confirmadas.
+- [ ] 0.2.2: execução supervisionada em provedores de modelos abertos na nuvem, com cofre de segredos, consentimento por prompt, política de custo e limites/fail-closed.
+- [ ] 0.2.3: integração opt-in de modelos pagos/assinaturas oficiais e APIs pagas, quotas por projeto e custo zero como padrão.
+- [ ] 0.3: roteador por capacidade, qualidade, velocidade, latência, privacidade e custo, com explicação do motivo e override humano.
+- [ ] 0.4: painel web e workers remotos autenticados, após maturação de segurança. Documento: `docs/operator-console-0.2.0.md`.
