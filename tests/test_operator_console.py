@@ -3,6 +3,7 @@ import io
 import re
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -35,6 +36,13 @@ class FakeOllama:
     def generate(self, model, prompt, num_predict):
         self.inference_calls.append((model,prompt,num_predict))
         return 'resposta local'
+    def pull(self,model):
+        self.download_calls.append(model)
+        return {'status':'success'}
+    def delete(self,model):
+        self.delete_calls.append(model)
+        self.models = [m for m in self.models if m['name'] != model]
+        return {'status':'success'}
 
 class FakeEngines:
     MODELS = [
@@ -163,6 +171,37 @@ class InteractiveHubTests(unittest.TestCase):
         self.assertFalse(self.ollama.inference_calls)
         self.assertIn('BLOQUEADO',self.text())
 
+    def test_real_manage_preflight_integration_does_not_pull(self):
+        # Unlike the isolated mock manager, this calls devhub.manage and
+        # exercises its CLI dispatch plus SQLite preflight state.
+        with tempfile.TemporaryDirectory() as root:
+            state = devhub.State(Path(root))
+            manifest = {
+                'model':'qwen3:4b',
+                'url':'https://registry.ollama.ai/v2/library/qwen3/manifests/4b',
+                'total_bytes':3000000000,
+                'manifest_sha256':'a'*64,
+            }
+            preflight = {
+                'status':'ready_for_review',
+                'model':'qwen3:4b',
+                'manifest':manifest,
+                'disk':{'path':'/var/lib','free_bytes':50000000000,
+                        'enough_by_estimate':True},
+                'created_at': datetime.now(timezone.utc).isoformat(),
+            }
+            operator = hub.Hub(self.ollama,state,self.engines,self.online,
+                               self.registry,devhub.manage,
+                               input_fn=lambda message, it=iter(['1','','NAO']): next(it),
+                               output=self.printed.append)
+            with patch('devhub.rg.preflight',return_value=preflight):
+                operator.download()
+            saved = state.snapshot('pull-plan:qwen3:4b')
+            self.assertEqual(saved['model'],'qwen3:4b')
+            self.assertEqual(saved['ollama_endpoint'],'http://127.0.0.1:11434')
+            self.assertEqual(self.ollama.download_calls, [])
+            state.db.close()
+
     def test_download_cancellation_before_preflight(self):
         self.make(['0']).download()
         self.assertEqual(self.manager_calls,[])
@@ -198,6 +237,23 @@ class InteractiveHubTests(unittest.TestCase):
     def test_delete_requires_exact_tag_confirmation(self):
         self.make(['1','apagar qwen3:4b']).delete()
         self.assertEqual(self.manager_calls,[])
+
+    def test_real_manage_delete_requires_tag_and_calls_ollama_only_after_confirmation(self):
+        with tempfile.TemporaryDirectory() as root:
+            state = devhub.State(Path(root))
+            no = hub.Hub(self.ollama,state,self.engines,self.online,
+                         self.registry,devhub.manage,
+                         input_fn=lambda message,it=iter(['1','NO']):next(it),
+                         output=self.printed.append)
+            no.delete()
+            self.assertEqual(self.ollama.delete_calls, [])
+            yes = hub.Hub(self.ollama,state,self.engines,self.online,
+                          self.registry,devhub.manage,
+                          input_fn=lambda message,it=iter(['1','APAGAR qwen3:4b']):next(it),
+                          output=self.printed.append)
+            yes.delete()
+            self.assertEqual(self.ollama.delete_calls, ['qwen3:4b'])
+            state.db.close()
 
     def test_delete_confirmed_uses_existing_gate_and_clears_selection(self):
         self.make(['1']).choose_installed()
