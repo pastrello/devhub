@@ -360,6 +360,23 @@ class InteractiveHubTests(unittest.TestCase):
         self.assertNotIn('console:planned_cloud_model',self.state.data)
         self.assertNotIn('console:openrouter_free_snapshot',self.state.data)
 
+    def test_blocked_manager_operation_returns_to_menu(self):
+        from types import SimpleNamespace
+        class Denied(Exception):
+            pass
+        def refusal(args,ollama,state):
+            raise Denied('Manifest changed; review again')
+        choices=iter(['6','1','','0'])
+        operator=hub.Hub(self.ollama,self.state,self.engines,self.online,
+                         self.registry,refusal,
+                         input_fn=lambda _:next(choices),
+                         output=self.printed.append,
+                         cloud_source=self.cloud_source,blocked_error=Denied)
+        result=operator.run()
+        self.assertEqual(result['status'],'finished')
+        self.assertIn('Denied',self.text())
+        self.assertEqual(self.ollama.download_calls,[])
+
     def test_cli_blocks_non_interactive_console(self):
         with tempfile.TemporaryDirectory() as root, \
              patch('sys.stdin.isatty',return_value=False), \
