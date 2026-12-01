@@ -326,8 +326,9 @@ class Hub:
                 return
             self.say(f'SUGESTAO AUTOMATICA: {selected} | categoria {routing_task}')
             self.say('A escolha e heuristica por palavras, nao um benchmark de qualidade.')
-        if selected not in {m['name'] for m in self.safe_inventory()}:
-            self.say('Modelo selecionado nao esta mais instalado. Nenhuma inferencia.')
+        if (not self.engines.valid_local_tag(selected)
+                or selected not in {m['name'] for m in self.safe_inventory()}):
+            self.say('Modelo selecionado nao e um tag local instalado/permitido. Nenhuma inferencia.')
             return
         if self.prompt(f'Confirma inferencia LOCAL em {selected}? [SIM]: ') != 'SIM':
             self.say('Cancelado; nada enviado.')
