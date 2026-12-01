@@ -16,6 +16,10 @@ from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 MAX_PROMPT = 2048
+
+class ConsoleBlocked(Exception):
+    """Fallback typed error for isolated menu testing."""
+    pass
 MENU_OPTIONS = (
     ('1', 'Visao geral / GPU e Ollama'),
     ('2', 'Procurar modelos locais (catalogo curado)'),
@@ -66,7 +70,8 @@ def render_table(headers, rows, *, width=94):
 
 class Hub:
     def __init__(self, ollama, state, engines, online, registry, manager,
-                 *, input_fn=input, output=print, cloud_source=None):
+                 *, input_fn=input, output=print, cloud_source=None,
+                 blocked_error=ConsoleBlocked):
         self.ollama = ollama
         self.state = state
         self.engines = engines
@@ -74,6 +79,7 @@ class Hub:
         self.registry = registry
         self.manager = manager
         self.cloud_source = cloud_source or cloud_catalog
+        self.blocked_error = blocked_error
         self.input = input_fn
         self.output = output
         self.color = getattr(sys.stdout, 'isatty', lambda: False)() and not os.getenv('NO_COLOR')
@@ -407,7 +413,8 @@ class Hub:
                         self.cloud()
                 except (OSError, ValueError, KeyError, TypeError,
                         self.online.CatalogError, self.registry.RegistryError,
-                        self.cloud_source.CloudCatalogError) as exc:
+                        self.cloud_source.CloudCatalogError,
+                        self.blocked_error) as exc:
                     self.say('Operacao nao concluida: ' + type(exc).__name__
                              + '. Nenhum fallback cloud sera usado.')
         except (EOFError, KeyboardInterrupt):
