@@ -125,3 +125,13 @@ GitHub Actions run #161 (commit `5249948a`) concluído com sucesso no Ubuntu/Pyt
 - Added regression tests for CLI authorization, reference fixture, namespace command reuse and smoke-report validation.
 - Documented oracle-integrity risk: candidate and evaluation share interpreter; passing report is not authoritative against malicious output.
 - No deployment, model installation, cloud usage, system-level changes or autonomous Git writes.
+
+
+## 0.2.0-lab — operator model console (draft)
+
+- Add interactive numbered terminal menus, optional color and readable tables without Python UI dependencies.
+- Search curated local catalog, Hugging Face metadata and OpenRouter zero-price `:free` metadata (read-only).
+- Add guided Ollama model preflight/download and deletion by explicit, typed human approval.
+- Add task-aware *suggested* routing for short local prompts, selected-model persistence and metadata-only prompt history.
+- Plan open-model cloud API and paid provider integrations with strict opt-in, secret management and budget $0 by default.
+- No cloud inference, no driver/service installs, no autonomous model deletion or source-code execution.

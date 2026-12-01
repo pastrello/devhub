@@ -215,3 +215,20 @@ Correção conservadora na branch 0.1.9-lab: `task_sandbox.command()` fixa expli
 O operador atualizou o checkout `feat/task-sandbox-validation-0.1.9` no IA-01 até o commit `dbd84f7` e executou `python3.12 -m unittest discover -s tests -p 'test_sandbox_validation.py' -v`: **20 testes OK**. Em seguida, executou `tasks sandbox-check --confirm-isolation-probe` como usuário `devhub`, obtendo **`status=passed`, `checks_total=13`, `checks_passed=13`**, inclusive `clean_environment=true`. Todas as listas de `environment_diagnostics` (`unexpected_names`, `missing_names`, `wrong_value_names`) estavam vazias. `generated_code_executed=false` no smoke de contenção. O resultado confirma as verificações controladas de filesystem, loopback do host, PID, UID, capabilities, limites de recursos e ambiente, sem executar código da IA. A correção `PWD=/work` resolveu o único check que falhava. O CI GitHub Actions #321 já aprovara **167 testes** da revisão.
 
 **Marco:** smoke básico de contenção do Bubblewrap homologado no IA-01, além da referência correta **141/141 casos funcionais** e do código original errado **19/141 falhas** demonstrados anteriormente. **Limitação:** smoke confiável não prova resistência a exploits/escapes; o oracle ainda compartilha processo Python com o candidato e permite potencial manipulação do relatório por código hostil. Próximo desenvolvimento: separar execução de candidato e julgamento em processos de confiança distintos, com testes adversariais e aprovação humana. PR #13 deve permanecer draft; não instalar em produção nem ativar autonomia ou integração Git.
+
+
+## 0.2.0-lab — Console do operador, modelos abertos local/cloud, pagos planejados
+
+Branch experimental `feat/operator-console-0.2.0-lab` a partir de `feat/task-sandbox-validation-0.1.9`; PR #14 draft. Implementados `devhub_console.py` e `cloud_catalog.py`: menu TTY em português com tabelas/cores opcionais, acesso read-only a catálogos local/Hugging Face/OpenRouter :free, avaliação GPU, seleção por categoria, preflight e instalação autorizada usando gates existentes, exclusão com confirmação literal, seleção persistida em SQLite e prompt local com sugestão heurística por tarefa, sem guardar conteúdo do prompt. Suíte nova `tests/test_operator_console.py` e `tests/test_cloud_catalog.py`. Sem novos pacotes, serviços, permissões, alterações no Ollama, LXC, Proxmox ou kernel; instalação global 0.1.5.1 preservada.
+
+**Política:** orçamento adicional cloud US$ 0; pesquisa cloud **somente metadados**, não habilita inferência ou credenciais. `*:free` indica preço declarado zero num snapshot e não garante licença open source, disponibilidade ou ausência de cobrança futura. Modelos de API pagos e assinaturas são separados e planejados para etapas 0.2.2/0.2.3. O operador deve testar o console no IA-01 após CI, sem executar instaladores. Não promova PR #14 nem PRs sandbox enquanto a arquitetura do oracle continuar insegura contra código adversarial.
+
+
+### CI da Central de Modelos 0.2.0-lab
+
+GitHub Actions **#351 / ID 46719452925** concluiu com **199 testes OK** em Python 3.12 no Ubuntu runner, abrangendo **25 testes do console do operador e 7 testes do catálogo cloud gratuito read-only**, além da regressão completa existente. Validação de sintaxe Bash também aprovada. A implementação de menu e fluxo de gerenciamento ainda aguarda teste humano em TTY real do IA-01; nenhum download, deleção ou chamada à API cloud foi feito pelos testes do CI. PR #14 segue draft.
+
+
+### Central de Modelos 0.2.0-lab — CI final candidato (01/12/2026)
+
+GitHub Actions #366 / 46720053205: **203 testes OK** (29 novos do menu de operador, 7 novos da API cloud read-only). Testes reais da integração do console com `devhub.manage` foram adicionados após detectar e corrigir a ausência de `cmd='models'` no despacho de preflight/install/delete. `docs/evidence/2026-12-01-operator-console-ci.md` documenta o teste e as limitações. Menu pronto para **testes manuais sem instalação** no IA-01; cloud ainda somente metadados, não inferência. Não promover PR #14 antes de smoke real, revisão de UI e política de segredos/cloud.

@@ -543,3 +543,32 @@ runuser -u devhub -- /usr/bin/python3.12 /software/devhub/devhub.py \
 ```
 
 Esperado: `checks_passed=13` e `clean_environment=true`, condicionado ao resultado real do IA-01. Sem homologação de execução arbitrária: o oracle ainda compartilha o processo com o candidato; manter revisão humana e PR experimental.
+
+
+## DevHub 0.2.0-lab — Central de Modelos (experimental, sem instalar)
+
+Novo `devhub.py console`: menu interativo legível para o IA-01, sem bibliotecas externas, com pesquisa local e Hugging Face, inventário Ollama, recomendação, download planejado por manifesto, exclusão confirmada, seleção persistida em SQLite e prompt curto com sugestão automática **somente local**. Menu 10 permite consultar metadados de modelos `:free` OpenRouter e escolher preferências **para planejamento**, mas não permite inferência cloud. Gratuito não implica open source; licenças precisam de confirmação. APIs pagas permanecem desativadas, orçamento adicional US$ 0.
+
+```bash
+cd /software/devhub
+git switch feat/operator-console-0.2.0-lab
+git pull --ff-only
+python3.12 -m unittest discover -s tests -v
+
+LAB=$(mktemp -d /tmp/devhub-console.XXXXXXXX)
+chown devhub:devhub "$LAB"
+chmod 700 "$LAB"
+runuser -u devhub -- /usr/bin/python3.12 \
+  /software/devhub/devhub.py --state "$LAB" console
+```
+
+Experimente inicialmente opções **1 (resumo), 2 (catálogo), 4 (instalados), 5 (recomendação), 8 (seleção), 9 (prompt)**. As opções 6/7 exigem revisão e confirmação literal antes de download/exclusão; 3 e 10 fazem requisições públicas somente se solicitadas. Sem instalações automáticas, sem alterações no LXC e sem fallback de prompt para modelos em nuvem. `console` exige TTY real, não substitui comandos `models` existentes usados em scripts. Guia completo e roadmap cloud/pagos: `docs/operator-console-0.2.0.md`.
+
+**Não execute `install.sh` ou `install-system.sh` nesta branch:** a instalação global 0.1.5.1 e o sandbox experimental 0.1.9-lab devem permanecer isolados. O PR #14 é draft.
+
+
+### Direção AI Scout — descoberta automática multi-fonte (planejamento)
+
+O objetivo da Central de Modelos **não é obrigar o usuário a escolher onde pesquisar**. A próxima etapa prevê `AI Scout`: uma IA recebe o objetivo do operador, consulta adaptadores de múltiplos repositórios e fornecedores, e propõe alternativas locais ou em nuvem com fontes/compatibilidade/custo verificados. O ChatGPT pode entregar um pacote JSON de pistas para acelerar pesquisas, mas isso não concede autorização para executar scripts, visitar URLs arbitrárias, baixar modelos ou usar APIs pagas. O DevHub deverá conseguir trabalhar também com um LLM local e conectores oficiais sem depender do ChatGPT.
+
+**Importante:** essa descoberta autônoma ainda **não está implementada** no PR #14; o console 0.2.0-lab oferece apenas buscas manuais e metadados de duas fontes online. A especificação completa está em `docs/ai-driven-model-discovery.md`. O orçamento cloud adicional segue US$ 0.

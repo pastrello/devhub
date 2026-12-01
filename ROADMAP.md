@@ -227,3 +227,40 @@ Não solicitar novos LXCs, GPU extra ou alteração Proxmox enquanto houver some
 - [ ] Segregar oracle/avaliador e código gerado em processos independentes com julgamento fora do processo não confiável.
 - [ ] Validar robustez contra execução adversarial, adulteração de saída, subprocessos, arquivos, rede e limites, sob laboratório supervisionado.
 - [ ] Revisar limites do namespace e ameaças do kernel; não tratar smoke como homologação para execução arbitrária nem promover PRs experimentais sem auditoria.
+
+
+## Operator UX 0.2.0-lab — Central de Modelos (PR #14)
+
+- [x] Console Python 3.12 stdlib com menu por números, largura legível, tabelas e cor opcional em terminal.
+- [x] Busca Hugging Face e modelos locais curados, leitura de GPUs, inventário Ollama e recomendação por tarefa.
+- [x] Prova de conceito de pesquisa de modelos `:free` na OpenRouter por API oficial **somente metadados**; rótulos de preço zero e licença não verificada.
+- [x] Downloads por `models preflight/install`, duas autorizações literais; exclusão por `models delete` com confirmação do tag completo.
+- [x] Modelo escolhido persistido; seleção automática **heurística** para prompts locais com aprovação `SIM`; sem API cloud ou fallback pago.
+- [x] Testes unitários de interface, ações destrutivas, ausência de cloud, schema/custo em resultados externos.
+- [ ] Confirmar CI e experiência do console diretamente no IA-01, sem instalação global.
+- [ ] 0.2.1: ampliar descoberta oficial de tags Ollama, mostrar progresso real, benchmark comparativo, compatibilidade RAM/VRAM/disco e licenças confirmadas.
+- [ ] 0.2.2: execução supervisionada em provedores de modelos abertos na nuvem, com cofre de segredos, consentimento por prompt, política de custo e limites/fail-closed.
+- [ ] 0.2.3: integração opt-in de modelos pagos/assinaturas oficiais e APIs pagas, quotas por projeto e custo zero como padrão.
+- [ ] 0.3: roteador por capacidade, qualidade, velocidade, latência, privacidade e custo, com explicação do motivo e override humano.
+- [ ] 0.4: painel web e workers remotos autenticados, após maturação de segurança. Documento: `docs/operator-console-0.2.0.md`.
+
+
+### Evidência CI Console
+
+- [x] GitHub Actions #351, **199 testes OK**, 25 testes `test_operator_console` e 7 testes `test_cloud_catalog`.
+- [ ] Operador testar menu, listagem, recomendações, seleção e prompt local com IA-01 em um `--state` separado.
+- [ ] Operador validar preflight e escolher se autoriza download real de um modelo novo; não fazer download automaticamente.
+- [ ] Testar pesquisa cloud com token livre apenas para metadados; inferência cloud continua desativada até nova autorização/implementação.
+
+
+## Revisão de direção — pesquisa de IAs feita por IA, não pelo operador (01/12/2026)
+
+**Decisão:** o usuário informa apenas seu objetivo, restrições de hardware, privacidade e custo. Um serviço `AI Scout` do DevHub formula pesquisas, consulta vários catálogos e produtores oficiais, deduplica ofertas, valida evidências e recomenda. A experiência atual com busca manual Hugging Face/OpenRouter deve virar modo secundário, não a interface padrão.
+
+- [ ] Primeira entrega AI Scout 0.2.1: `Descobrir automaticamente para minha tarefa`, pesquisa multiorigem (incluindo Ollama, Hugging Face, ModelScope e provedores hospedados), critérios gerados por LLM local, verificações e fontes datadas.
+- [ ] Aceitar opcionalmente **pistas estruturadas geradas pelo ChatGPT** ou outro assistente como dados não confiáveis, usando JSON schema e validação; não executar comandos nem visitar URLs arbitrárias por indicação de IA.
+- [ ] Normalizar modelo-versão-quantização-oferta; separar `open source`, `open weights`, `free tier`, `paid`, e `unknown` com evidências verificáveis.
+- [ ] Ranking objetivo por hardware, latência, testes de qualidade, licença, disponibilidade, privacidade e custo; explicar recomendação em linguagem natural e pedir autorização somente para ações de risco/custo.
+- [ ] Seguir com modelos locais e cloud abertos; preparar conectores pagos sem habilitar execução, credenciais nem orçamento além de US$ 0.
+- [ ] AI Scout é parte da arquitetura maior de orquestração multiagente, não um desvio do objetivo original.
+- [x] Especificação da próxima fase em `docs/ai-driven-model-discovery.md`, incluindo produto, segurança e critérios de aceite.
