@@ -39,6 +39,7 @@ def parse_free_models(payload, limit=20):
         ident = model.get('id')
         price = model.get('pricing')
         if (not isinstance(ident,str) or not MODEL_ID.fullmatch(ident)
+                or '..' in ident or '//' in ident
                 or not ident.endswith(':free') or not isinstance(price, dict)
                 or not _zero_price(price.get('prompt'))
                 or not _zero_price(price.get('completion'))):
