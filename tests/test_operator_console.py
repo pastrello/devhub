@@ -244,13 +244,13 @@ class InteractiveHubTests(unittest.TestCase):
 
     def test_stale_model_selection_cannot_execute(self):
         self.state.save('console:selected_model',{'model':'model:absent'})
-        operator=self.make()
+        operator=self.make(['prompt de teste'])
         operator.prompt_local()
         self.assertEqual(self.ollama.inference_calls,[])
 
     def test_cloud_menu_discloses_no_execution(self):
         self.make(['NAO']).cloud()
-        self.assertIn('inferencia desativada',self.text())
+        self.assertIn('sem inferencia',self.text())
         self.assertFalse(self.manager_calls)
         self.assertEqual(self.ollama.inference_calls,[])
 
