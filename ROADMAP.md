@@ -251,3 +251,16 @@ Não solicitar novos LXCs, GPU extra ou alteração Proxmox enquanto houver some
 - [ ] Operador testar menu, listagem, recomendações, seleção e prompt local com IA-01 em um `--state` separado.
 - [ ] Operador validar preflight e escolher se autoriza download real de um modelo novo; não fazer download automaticamente.
 - [ ] Testar pesquisa cloud com token livre apenas para metadados; inferência cloud continua desativada até nova autorização/implementação.
+
+
+## Revisão de direção — pesquisa de IAs feita por IA, não pelo operador (01/12/2026)
+
+**Decisão:** o usuário informa apenas seu objetivo, restrições de hardware, privacidade e custo. Um serviço `AI Scout` do DevHub formula pesquisas, consulta vários catálogos e produtores oficiais, deduplica ofertas, valida evidências e recomenda. A experiência atual com busca manual Hugging Face/OpenRouter deve virar modo secundário, não a interface padrão.
+
+- [ ] Primeira entrega AI Scout 0.2.1: `Descobrir automaticamente para minha tarefa`, pesquisa multiorigem (incluindo Ollama, Hugging Face, ModelScope e provedores hospedados), critérios gerados por LLM local, verificações e fontes datadas.
+- [ ] Aceitar opcionalmente **pistas estruturadas geradas pelo ChatGPT** ou outro assistente como dados não confiáveis, usando JSON schema e validação; não executar comandos nem visitar URLs arbitrárias por indicação de IA.
+- [ ] Normalizar modelo-versão-quantização-oferta; separar `open source`, `open weights`, `free tier`, `paid`, e `unknown` com evidências verificáveis.
+- [ ] Ranking objetivo por hardware, latência, testes de qualidade, licença, disponibilidade, privacidade e custo; explicar recomendação em linguagem natural e pedir autorização somente para ações de risco/custo.
+- [ ] Seguir com modelos locais e cloud abertos; preparar conectores pagos sem habilitar execução, credenciais nem orçamento além de US$ 0.
+- [ ] AI Scout é parte da arquitetura maior de orquestração multiagente, não um desvio do objetivo original.
+- [x] Especificação da próxima fase em `docs/ai-driven-model-discovery.md`, incluindo produto, segurança e critérios de aceite.
