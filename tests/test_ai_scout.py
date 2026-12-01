@@ -176,6 +176,52 @@ class Tests(unittest.TestCase):
         self.assertEqual(code,2)
         self.assertIn('Explicit local endpoint',errors.getvalue())
         self.assertEqual(self.ollama.generated,[])
+    def test_console_scout_menu_routes_goal_without_local_llm_by_default(self):
+        class FakeEngines:
+            def valid_local_tag(self,model):return True
+        log=[]
+        answers=iter(['Preciso de IA para Rust e PostgreSQL','NAO'])
+        def manager(args,ollama,state):
+            log.append(args)
+            return {'task':'coding','generic_query':'coder',
+                    'planning_method':'deterministic',
+                    'offers':[],'source_errors':{},
+                    'top_local_candidate':None}
+        hub=devhub_console.Hub(self.ollama,self.state,FakeEngines(),
+                SimpleNamespace(CatalogError=ValueError),
+                SimpleNamespace(RegistryError=ValueError),
+                manager, input_fn=lambda _:next(answers),
+                output=lambda s:log.append(str(s)))
+        hub.auto_research()
+        self.assertTrue(any(isinstance(x,SimpleNamespace) and x.cmd=='models'
+                            and x.model_command=='research' for x in log))
+        self.assertEqual(self.ollama.generated,[])
+        self.assertIn('NENHUM download',str(log))
+
+    def test_cli_approved_local_scout_stays_offline_with_no_cloud_inference(self):
+        with tempfile.TemporaryDirectory() as path, \
+             patch('devhub.Ollama',return_value=self.ollama), \
+             patch('sys.stdout',new_callable=io.StringIO) as output:
+            code=devhub.main(['--state',path,
+                '--approve-local','qwen3:4b',
+                'models','research','Preciso programar Rust',
+                '--offline','--scout-model','qwen3:4b',
+                '--trust-local-endpoint'])
+        self.assertEqual(code,0)
+        response=json.loads(output.getvalue())
+        self.assertEqual(response['planning_method'],'local_llm_checked')
+        self.assertTrue(self.ollama.generated)
+        self.assertFalse(response['cloud_inference_performed'])
+
+    def test_bad_huggingface_metadata_is_dropped(self):
+        def bad_hf(q,n):
+            return {'models':[{'id':'org/../evil','license':'apache-2.0'},
+                             {'id':'Org/Valid-3B','license':'apache-2.0'}]}
+        result=scout.research('Programar Python',ollama=self.ollama,
+            state=self.state,gpu=self.gpu,sources=['huggingface'],
+            hug=bad_hf)
+        self.assertEqual([x['id'] for x in result['offers']],['Org/Valid-3B'])
+
     def test_console_offer_visible(self):
         menu=dict(devhub_console.MENU_OPTIONS)
         self.assertIn('AI Scout',menu['11'])
