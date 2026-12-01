@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import devhub
 import devhub_console as hub
+import cloud_catalog
 
 class MemoryState:
     def __init__(self):
@@ -74,6 +75,15 @@ class InteractiveHubTests(unittest.TestCase):
         self.registry=FakeRegistry()
         self.printed=[]
         self.manager_calls=[]
+        self.cloud_source = type('FakeCloud', (), {
+            'CloudCatalogError': cloud_catalog.CloudCatalogError,
+            'fetch_free_models': lambda _, limit=20: {
+                'source':'openrouter_free_catalog',
+                'models':[{'id':'open/model:free','context_length':32000,
+                           'open_source_license':'unverified'}],
+                'count':1,'inference_enabled':False,
+            }
+        })()
     def manager(self, args, ollama, state):
         self.manager_calls.append(args)
         if args.model_command=='preflight':
@@ -90,7 +100,8 @@ class InteractiveHubTests(unittest.TestCase):
         choices=iter(answers)
         return hub.Hub(self.ollama,self.state,self.engines,self.online,
                        self.registry,self.manager,
-                       input_fn=lambda _:next(choices), output=self.printed.append)
+                       input_fn=lambda _:next(choices), output=self.printed.append,
+                       cloud_source=self.cloud_source)
     def text(self):
         return '\n'.join(self.printed)
 
@@ -223,10 +234,25 @@ class InteractiveHubTests(unittest.TestCase):
         self.assertEqual(self.ollama.inference_calls,[])
 
     def test_cloud_menu_discloses_no_execution(self):
-        self.make().cloud()
+        self.make(['NAO']).cloud()
         self.assertIn('inferencia desativada',self.text())
         self.assertFalse(self.manager_calls)
         self.assertEqual(self.ollama.inference_calls,[])
+
+    def test_cloud_query_approval_only_saves_disabled_model_plan(self):
+        self.make(['CONSULTAR','1']).cloud()
+        self.assertEqual(self.state.data['console:planned_cloud_model']['model'],
+                         'open/model:free')
+        self.assertEqual(self.state.data['console:planned_cloud_model']['execution'],
+                         'disabled')
+        self.assertFalse(self.manager_calls)
+        self.assertEqual(self.ollama.inference_calls, [])
+        self.assertIn('Nenhuma chamada de inferencia',self.text())
+
+    def test_cloud_query_cancellation_does_not_write_plan(self):
+        self.make(['NAO']).cloud()
+        self.assertNotIn('console:planned_cloud_model',self.state.data)
+        self.assertNotIn('console:openrouter_free_snapshot',self.state.data)
 
     def test_cli_blocks_non_interactive_console(self):
         with tempfile.TemporaryDirectory() as root, \
