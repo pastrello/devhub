@@ -243,7 +243,7 @@ class Hub:
         if not store.startswith('/'):
             self.say('Caminho deve ser absoluto; operacao cancelada.')
             return
-        args = SimpleNamespace(model_command='preflight', model=tag, storage_path=store)
+        args = SimpleNamespace(cmd='models', model_command='preflight', model=tag, storage_path=store)
         preflight = self.manager(args, self.ollama, self.state)
         if preflight.get('status') != 'ready_for_review':
             self.say('DOWNLOAD BLOQUEADO; status de preflight: ' + short(preflight.get('status')))
@@ -263,7 +263,7 @@ class Hub:
         if self.prompt(f'Para baixar, digite BAIXAR {tag}: ') != 'BAIXAR ' + tag:
             self.say('Cancelado; nenhum download.')
             return
-        args = SimpleNamespace(model_command='install', model=tag,
+        args = SimpleNamespace(cmd='models', model_command='install', model=tag,
                 confirm_download=True, license_reviewed=True, trust_local_endpoint=True)
         installed = self.manager(args, self.ollama, self.state)
         self.say('Resultado do download: ' + short(installed.get('status')))
@@ -281,7 +281,7 @@ class Hub:
         if self.prompt(f'EXCLUSAO DEFINITIVA: digite APAGAR {tag}: ') != 'APAGAR ' + tag:
             self.say('Cancelado; nenhum modelo excluido.')
             return
-        args = SimpleNamespace(model_command='delete', model=tag,
+        args = SimpleNamespace(cmd='models', model_command='delete', model=tag,
                                confirm_delete=True, trust_local_endpoint=True)
         result = self.manager(args, self.ollama, self.state)
         self.say('Exclusao: ' + short(result.get('status')))
