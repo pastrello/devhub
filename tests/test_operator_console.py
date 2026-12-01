@@ -206,14 +206,29 @@ class InteractiveHubTests(unittest.TestCase):
         self.assertTrue(self.manager_calls[-1].confirm_delete)
         self.assertEqual(self.state.data['console:selected_model']['model'],None)
 
-    def test_prompt_requires_selected_model_and_confirmation(self):
-        self.make().prompt_local()
+    def test_prompt_requires_confirmation_even_with_auto_route(self):
+        self.make(['Um resumo geral','NAO']).prompt_local()
         self.assertEqual(self.ollama.inference_calls,[])
+        self.assertIn('SUGESTAO AUTOMATICA',self.text())
         self.printed.clear()
         self.make(['1']).choose_installed()
         self.make(['teste','NAO']).prompt_local()
         self.assertEqual(self.ollama.inference_calls,[])
         self.assertIn('Cancelado',self.text())
+
+    def test_auto_route_coding_to_installed_local_model(self):
+        self.make(['Escreva codigo python simples','SIM']).prompt_local()
+        self.assertEqual(self.ollama.inference_calls,
+                         [('qwen2.5-coder:3b','Escreva codigo python simples',256)])
+        self.assertEqual(self.state.data['console:last_prompt']['route'], 'coding')
+        self.assertNotIn('console:selected_model',self.state.data)
+        self.assertIn('categoria coding',self.text())
+
+    def test_auto_route_never_uses_uninstalled_or_cloud_model(self):
+        self.ollama.models = [{'name':'unknown:cloud','size':1}]
+        self.make(['Escreva python','SIM']).prompt_local()
+        self.assertEqual(self.ollama.inference_calls,[])
+        self.assertIn('Selecione no item 8',self.text())
 
     def test_prompt_local_with_confirmation_logs_only_digest(self):
         self.make(['1']).choose_installed()
