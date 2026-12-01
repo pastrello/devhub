@@ -1,0 +1,19 @@
+{
+  "schema": "devhub.research-leads.v1",
+  "generated_by": "chatgpt",
+  "description": "Pistas de fontes; URLs informadas por IA nunca sao executadas como requisicoes HTTP.",
+  "sources": [
+    {
+      "id": "ollama"
+    },
+    {
+      "id": "huggingface"
+    },
+    {
+      "id": "modelscope"
+    },
+    {
+      "id": "openrouter"
+    }
+  ]
+}

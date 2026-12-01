@@ -232,3 +232,15 @@ GitHub Actions **#351 / ID 46719452925** concluiu com **199 testes OK** em Pytho
 ### Central de Modelos 0.2.0-lab — CI final candidato (01/12/2026)
 
 GitHub Actions #366 / 46720053205: **203 testes OK** (29 novos do menu de operador, 7 novos da API cloud read-only). Testes reais da integração do console com `devhub.manage` foram adicionados após detectar e corrigir a ausência de `cmd='models'` no despacho de preflight/install/delete. `docs/evidence/2026-12-01-operator-console-ci.md` documenta o teste e as limitações. Menu pronto para **testes manuais sem instalação** no IA-01; cloud ainda somente metadados, não inferência. Não promover PR #14 antes de smoke real, revisão de UI e política de segredos/cloud.
+
+
+### AI Scout 0.2.1-lab — execução de arquitetura racional (01/12/2026)
+
+PR #15 `feat/ai-scout-research-0.2.1-lab` baseado no PR #14. Implementado `ai_scout.py` com pesquisa por objetivo `models research`, suporte a IA local para classificação JSON validado, busca por termo genérico sem divulgar o objetivo completo a serviços públicos, quatro fontes aprovadas (Ollama curado/instalado, Hugging Face, ModelScope, OpenRouter Free metadata), deduplicação por provedor+ID, origem/tempo/licença explícitos e priorização operacional. Integração no menu 11 do console. `docs/ai-scout-0.2.1-lab.md` documenta limitações; JSON de pistas do ChatGPT em `docs/examples/ai-scout-chatgpt-leads.json`.
+
+**Limites:** conhecimento externo e modelo local não concedem autorização para novos hosts, comandos, instalações ou chamadas cloud. Scores não são benchmark; `fit` não garante GPU. OpenRouter `:free` não comprova open source ou despesa zero futura. ModeloScope parse desconhecido falha com erro explícito. Sem instalação global, alterações nos serviços ou mudanças no sandbox; DevHub 0.1.5.1 operacional intacto. CI e testes ao vivo no IA-01 ainda necessários.
+
+
+### CI do AI Scout (01/12/2026)
+
+GitHub Actions **#394**, `46773229408`, passou **223 testes** em Python 3.12, incluindo **20 novos em `test_ai_scout.py`**. Testes usam serviços externos simulados, preservam segurança e não comprovam a disponibilidade HTTP real no IA-01. Registro em `docs/evidence/2026-12-01-ai-scout-ci.md`. **Pendente:** smoke com `models research --offline`, consulta internet e menu 11 no IA-01. PR #15 draft; DevHub operacional 0.1.5.1 não alterado.

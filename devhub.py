@@ -14,11 +14,12 @@ import worker_registry as wr
 import task_manager as tm
 import sandbox_probe as sp
 import devhub_console as hc
+import ai_scout as scout
 from datetime import datetime, timezone, timedelta
 from urllib.parse import urlsplit
 from urllib import request, error, parse
 
-VERSION = '0.2.0-lab'
+VERSION = '0.2.1-lab'
 CLI = {'codex': 'codex', 'claude': 'claude', 'antigravity': 'agy', 'kiro': 'kiro-cli', 'opencode': 'opencode'}
 CLOUD = ('deepseek', 'openrouter', 'openai-api', 'anthropic-api', 'gemini-api')
 
@@ -154,6 +155,14 @@ def configure_engine_parsers(sub):
     srch = mod.add_parser('search'); srch.add_argument('query', nargs='?', default=''); srch.add_argument('--task', choices=['general','reasoning','coding','vision'])
     rec = mod.add_parser('recommend'); rec.add_argument('--task', choices=['general','reasoning','coding','vision'], default='coding')
     online = mod.add_parser('online'); online.add_argument('query'); online.add_argument('--limit', type=int, default=10)
+    research = mod.add_parser('research', help='Describe a task; discover compatible models across official catalogs without downloads')
+    research.add_argument('goal')
+    research.add_argument('--limit', type=int, default=6)
+    research.add_argument('--scout-model', help='Explicit installed local LLM for objective classification')
+    research.add_argument('--trust-local-endpoint', action='store_true')
+    research.add_argument('--source', choices=list(scout.SOURCE_IDS), action='append')
+    research.add_argument('--leads-file', help='Optional untrusted ChatGPT-style JSON source hints; adapter IDs only')
+    research.add_argument('--offline', action='store_true', help='Only installed and curated local models')
     fit = mod.add_parser('fit'); fit.add_argument('model'); fit.add_argument('--models-dir')
     preflight = mod.add_parser('preflight', help='Check official Ollama manifest and storage before an approved download')
     preflight.add_argument('model'); preflight.add_argument('--storage-path', required=True)
@@ -274,6 +283,12 @@ def manage(a, ollama, state):
                                  'bash scripts/bootstrap-ollama-lxc.sh --check',
                                  'sudo bash scripts/bootstrap-ollama-lxc.sh --install'],
                 'note': 'Commands are guidance only; nothing executed'}
+    if a.model_command == 'research':
+        sources=scout.validate_leads(a.leads_file) if a.leads_file else tuple(a.source or scout.SOURCE_IDS)
+        return scout.research(a.goal, ollama=ollama, state=state,
+                              limit=a.limit, scout_model=a.scout_model,
+                              approved=a.approve_local, trusted=a.trust_local_endpoint,
+                              sources=sources, offline=a.offline)
     if a.model_command == 'preflight':
         if not rg.valid_tag(a.model):
             raise Blocked('Invalid default-library Ollama model tag')
@@ -518,9 +533,9 @@ def main(argv=None):
         if a.cmd == 'tasks' and getattr(a, 'task_command', None) == 'sandbox-check':
             return 0 if audit_status == 'passed' else 2
         return 0 if audit_status not in ('blocked','review') else 2
-    except (OSError, ValueError, KeyError, TypeError, Blocked, oc.CatalogError, rg.RegistryError, lw.WorkerError, wr.WorkerRegistryError, tm.TaskError, sp.sandbox.SandboxError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, Blocked, oc.CatalogError, rg.RegistryError, lw.WorkerError, wr.WorkerRegistryError, tm.TaskError, sp.sandbox.SandboxError, scout.ScoutError) as exc:
         state.event(action, 'blocked' if isinstance(exc, Blocked) else 'error')
-        print(json.dumps({'status':'error','reason': str(exc) if isinstance(exc, (Blocked, oc.CatalogError, rg.RegistryError, lw.WorkerError, wr.WorkerRegistryError, tm.TaskError, sp.sandbox.SandboxError)) else type(exc).__name__}), file=sys.stderr)
+        print(json.dumps({'status':'error','reason': str(exc) if isinstance(exc, (Blocked, oc.CatalogError, rg.RegistryError, lw.WorkerError, wr.WorkerRegistryError, tm.TaskError, sp.sandbox.SandboxError, scout.ScoutError)) else type(exc).__name__}), file=sys.stderr)
         return 2
     finally:
         state.db.close()

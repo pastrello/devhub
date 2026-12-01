@@ -572,3 +572,19 @@ Experimente inicialmente opções **1 (resumo), 2 (catálogo), 4 (instalados), 5
 O objetivo da Central de Modelos **não é obrigar o usuário a escolher onde pesquisar**. A próxima etapa prevê `AI Scout`: uma IA recebe o objetivo do operador, consulta adaptadores de múltiplos repositórios e fornecedores, e propõe alternativas locais ou em nuvem com fontes/compatibilidade/custo verificados. O ChatGPT pode entregar um pacote JSON de pistas para acelerar pesquisas, mas isso não concede autorização para executar scripts, visitar URLs arbitrárias, baixar modelos ou usar APIs pagas. O DevHub deverá conseguir trabalhar também com um LLM local e conectores oficiais sem depender do ChatGPT.
 
 **Importante:** essa descoberta autônoma ainda **não está implementada** no PR #14; o console 0.2.0-lab oferece apenas buscas manuais e metadados de duas fontes online. A especificação completa está em `docs/ai-driven-model-discovery.md`. O orçamento cloud adicional segue US$ 0.
+
+
+## DevHub 0.2.1-lab — AI Scout: descreva o objetivo, não pesquise fornecedores
+
+Nova branch experimental `feat/ai-scout-research-0.2.1-lab`, PR #15 draft. Foi adicionada pesquisa **automática e somente leitura** baseada no objetivo descrito em português, aproveitando APIs oficiais de Hugging Face, ModelScope, OpenRouter (`:free` metadados) e inventário Ollama; resultado inclui fontes, data, score **operacional**, estado de instalação, licenças não verificadas e falhas de consulta. Não baixa, exclui, executa código gerado nem realiza inferência cloud. O operador pode permitir que um modelo **local instalado** classifique o pedido; JSON fora do esquema permitido é recusado.
+
+```bash
+python3.12 devhub.py models research "Quero uma IA para programar Rust e Python"
+python3.12 devhub.py models research "Quero IA para SQL e Rust" --offline
+python3.12 devhub.py --approve-local qwen3:4b models research \
+  "Quero desenvolver em Python" --scout-model qwen3:4b --trust-local-endpoint
+```
+
+Na Central de Modelos (`python3.12 devhub.py console`), use a opção **11 AI Scout**. O arquivo exemplo `docs/examples/ai-scout-chatgpt-leads.json` permite limitar a pesquisa a adaptadores previamente homologados, como ponto de partida de dados gerados pelo ChatGPT: `models research "objetivo" --leads-file ...`. Esses dados são **não confiáveis** e não autorizam visitar novas URLs nem instalar software.
+
+Guia/limites/viabilidade: `docs/ai-scout-0.2.1-lab.md`. **Sem instalação no IA-01 por instaladores da branch**; DevHub operacional 0.1.5.1 intacto. A busca ainda **não** valida automaticamente compatibilidade GPU real, licença de pesos ou qualidade por benchmark; isso é evolução posterior.

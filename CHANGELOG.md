@@ -135,3 +135,13 @@ GitHub Actions run #161 (commit `5249948a`) concluído com sucesso no Ubuntu/Pyt
 - Add task-aware *suggested* routing for short local prompts, selected-model persistence and metadata-only prompt history.
 - Plan open-model cloud API and paid provider integrations with strict opt-in, secret management and budget $0 by default.
 - No cloud inference, no driver/service installs, no autonomous model deletion or source-code execution.
+
+
+## 0.2.1-lab — AI Scout (draft)
+
+- Research by natural-language goal across local Ollama curated/installed, Hugging Face, ModelScope OpenAPI and OpenRouter zero-price metadata.
+- Optional approved, installed local LLM for bounded JSON intent classification; deterministic fallback rejects untrusted model commands, URLs and free-form outputs.
+- Console item 11 for automatic research, with no download or cloud inference.
+- Allow validated, inert AI-generated source hints limited to registered adapters.
+- Evidence-aware limitations: license status is declared/unverified, GPU fit is estimated/not verified, remote free offers are not automatically usable.
+- GitHub Actions #394: 223 tests passed; actual IA-01 network and UI acceptance still pending.

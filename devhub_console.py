@@ -11,6 +11,7 @@ import re
 import shutil
 import sys
 import cloud_catalog
+import ai_scout
 from datetime import datetime, timezone
 from types import SimpleNamespace
 from urllib.parse import urlsplit
@@ -31,6 +32,7 @@ MENU_OPTIONS = (
     ('8', 'Escolher modelo para prompts'),
     ('9', 'Enviar prompt ao modelo local escolhido'),
     ('10', 'Provedores cloud e modelos pagos (planejamento)'),
+    ('11', 'AI Scout: descobrir IAs automaticamente para uma tarefa'),
     ('0', 'Sair'),
 )
 CAPABILITIES = ('coding', 'reasoning', 'general', 'vision')
@@ -353,6 +355,42 @@ class Hub:
         })
         self.say('Historico: metadados e hash do prompt; conteudo nao persistido.')
 
+    def auto_research(self):
+        self.heading('AI Scout | descreva o objetivo, nao o nome da IA')
+        goal=self.prompt('O que voce precisa fazer? (3..500 caracteres): ')
+        if not 3<=len(goal)<=500:
+            self.say('Objetivo invalido. Nenhuma consulta realizada.')
+            return
+        self.say('Termos genericos serao enviados a catalogos publicos; objetivo completo fica local.')
+        model=None
+        if self.prompt('Usar uma IA LOCAL para interpretar o pedido? Digite SIM: ') == 'SIM':
+            candidates=[m['name'] for m in self.safe_inventory()
+                        if self.engines.valid_local_tag(m['name'])]
+            model=self.pick(candidates,'Escolha a IA pesquisadora local (0 cancela): ')
+            if not model:
+                self.say('IA local nao escolhida; classificacao deterministica sera utilizada.')
+        args=SimpleNamespace(cmd='models',model_command='research',goal=goal,
+                             limit=6,scout_model=model,source=None,
+                             leads_file=None,offline=False,
+                             trust_local_endpoint=bool(model),
+                             approve_local=[model] if model else [])
+        result=self.manager(args,self.ollama,self.state)
+        self.say(f"Categoria: {result.get('task')} | termo de busca: {result.get('generic_query')}")
+        self.say(f"Planejamento: {result.get('planning_method')}")
+        offers=result.get('offers',[])
+        self.table(('Fonte','Modelo/oferta','Local','Pontuacao'), [
+            (x.get('source','?'),x.get('id','?'),
+             'SIM' if x.get('local_installed') else 'nao',
+             str(x.get('score','?'))) for x in offers
+        ])
+        self.say('Recomendacao local provisoria: '
+                 + str(result.get('top_local_candidate') or 'nenhuma comprovada'))
+        if result.get('source_errors'):
+            self.say('Fontes indisponiveis/sem formato validado: '
+                     + ', '.join(result['source_errors']))
+        self.say('NENHUM download, exclusao, comando remoto ou inferencia cloud foi executado.')
+        self.say('Licencas e uso de VRAM so serao confirmados em preflight e testes.')
+
     def cloud(self):
         self.heading('Cloud: inventario e roadmap, sem inferencia')
         self.table(('Provedor', 'Estado'), CLOUD_PLAN)
@@ -411,9 +449,11 @@ class Hub:
                         self.prompt_local()
                     elif choice == '10':
                         self.cloud()
+                    elif choice == '11':
+                        self.auto_research()
                 except (OSError, ValueError, KeyError, TypeError,
                         self.online.CatalogError, self.registry.RegistryError,
-                        self.cloud_source.CloudCatalogError,
+                        self.cloud_source.CloudCatalogError, ai_scout.ScoutError,
                         self.blocked_error) as exc:
                     self.say('Operacao nao concluida: ' + type(exc).__name__
                              + '. Nenhum fallback cloud sera usado.')
