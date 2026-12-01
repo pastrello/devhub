@@ -565,3 +565,10 @@ runuser -u devhub -- /usr/bin/python3.12 \
 Experimente inicialmente opções **1 (resumo), 2 (catálogo), 4 (instalados), 5 (recomendação), 8 (seleção), 9 (prompt)**. As opções 6/7 exigem revisão e confirmação literal antes de download/exclusão; 3 e 10 fazem requisições públicas somente se solicitadas. Sem instalações automáticas, sem alterações no LXC e sem fallback de prompt para modelos em nuvem. `console` exige TTY real, não substitui comandos `models` existentes usados em scripts. Guia completo e roadmap cloud/pagos: `docs/operator-console-0.2.0.md`.
 
 **Não execute `install.sh` ou `install-system.sh` nesta branch:** a instalação global 0.1.5.1 e o sandbox experimental 0.1.9-lab devem permanecer isolados. O PR #14 é draft.
+
+
+### Direção AI Scout — descoberta automática multi-fonte (planejamento)
+
+O objetivo da Central de Modelos **não é obrigar o usuário a escolher onde pesquisar**. A próxima etapa prevê `AI Scout`: uma IA recebe o objetivo do operador, consulta adaptadores de múltiplos repositórios e fornecedores, e propõe alternativas locais ou em nuvem com fontes/compatibilidade/custo verificados. O ChatGPT pode entregar um pacote JSON de pistas para acelerar pesquisas, mas isso não concede autorização para executar scripts, visitar URLs arbitrárias, baixar modelos ou usar APIs pagas. O DevHub deverá conseguir trabalhar também com um LLM local e conectores oficiais sem depender do ChatGPT.
+
+**Importante:** essa descoberta autônoma ainda **não está implementada** no PR #14; o console 0.2.0-lab oferece apenas buscas manuais e metadados de duas fontes online. A especificação completa está em `docs/ai-driven-model-discovery.md`. O orçamento cloud adicional segue US$ 0.
