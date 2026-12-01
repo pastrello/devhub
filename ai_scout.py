@@ -228,7 +228,8 @@ def research(goal, *, ollama, state, limit=6, scout_model=None,
                     if not isinstance(m,dict):
                         continue
                     ident=m.get('id')
-                    if not isinstance(ident,str) or not MODEL_ID.fullmatch(ident):
+                    if (not isinstance(ident,str) or not MODEL_ID.fullmatch(ident)
+                            or '..' in ident or '//' in ident):
                         continue
                     remote.append({'source':'huggingface','id':ident,
                                    'url':'https://huggingface.co/'+ident,
@@ -237,14 +238,14 @@ def research(goal, *, ollama, state, limit=6, scout_model=None,
                                    'installable_by_devhub':False,
                                    'fit':'unknown','score':20,
                                    'reason':'Metadados; compatibilidade e licenca nao verificadas'})
-            except (OSError,ValueError,KeyError,TypeError,online_catalog.CatalogError):
+            except (OSError,ValueError,KeyError,TypeError,AttributeError,ScoutError,online_catalog.CatalogError):
                 failures['huggingface']='unavailable_or_unexpected_schema'
         if 'modelscope' in sources:
             try:
                 for m in ms_source(query,limit=limit):
                     remote.append(dict(m,fit='unknown',score=20,
                                        reason='Metadados; nao instala diretamente no Ollama'))
-            except (OSError,ValueError,KeyError,TypeError,ScoutError):
+            except (OSError,ValueError,KeyError,TypeError,AttributeError,ScoutError):
                 failures['modelscope']='unavailable_or_unexpected_schema'
         if 'openrouter' in sources:
             try:
@@ -263,7 +264,7 @@ def research(goal, *, ollama, state, limit=6, scout_model=None,
                                    'hosted_inference_enabled':False,
                                    'fit':'cloud_unverified','score':15,
                                    'reason':'Preco informado zero no snapshot; API cloud desativada'})
-            except (OSError,ValueError,KeyError,TypeError,cloud_catalog.CloudCatalogError):
+            except (OSError,ValueError,KeyError,TypeError,AttributeError,ScoutError,cloud_catalog.CloudCatalogError):
                 failures['openrouter']='unavailable_or_unexpected_schema'
     # Provider+model is the identity: same weights on distinct platforms are
     # different offerings. Never merge prices, licenses or runtime constraints.
