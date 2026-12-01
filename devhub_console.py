@@ -10,6 +10,7 @@ import os
 import re
 import shutil
 import sys
+import cloud_catalog
 from datetime import datetime, timezone
 from types import SimpleNamespace
 from urllib.parse import urlsplit
@@ -65,13 +66,14 @@ def render_table(headers, rows, *, width=94):
 
 class Hub:
     def __init__(self, ollama, state, engines, online, registry, manager,
-                 *, input_fn=input, output=print):
+                 *, input_fn=input, output=print, cloud_source=None):
         self.ollama = ollama
         self.state = state
         self.engines = engines
         self.online = online
         self.registry = registry
         self.manager = manager
+        self.cloud_source = cloud_source or cloud_catalog
         self.input = input_fn
         self.output = output
         self.color = getattr(sys.stdout, 'isatty', lambda: False)() and not os.getenv('NO_COLOR')
@@ -323,9 +325,29 @@ class Hub:
     def cloud(self):
         self.heading('Cloud: inventario e roadmap, sem inferencia')
         self.table(('Provedor', 'Estado'), CLOUD_PLAN)
-        self.say('ATENCAO: modelos com pesos abertos nao implicam API gratuita.')
+        self.say('ATENCAO: API gratis NAO comprova licenca open source nem garantia de custo futuro.')
         self.say('Acesso pago exigira politica de credenciais, quotas e consentimento.')
         self.say('Nenhuma chave, URL arbitraria ou prompt cloud e aceito neste console.')
+        if self.prompt('Buscar metadados de modelos :free da OpenRouter? Digite CONSULTAR: ') != 'CONSULTAR':
+            self.say('Consulta cloud cancelada.')
+            return
+        result = self.cloud_source.fetch_free_models(limit=20)
+        self.state.save('console:openrouter_free_snapshot', result)
+        self.table(('Modelo cloud :free', 'Contexto', 'Licenca'), [
+            (m['id'], m.get('context_length') or '?', 'NAO VERIFICADA')
+            for m in result['models']
+        ])
+        self.say('Snapshot somente leitura; planos cloud e uso de API seguem bloqueados.')
+        choice = self.pick(m['id'] for m in result['models'])
+        if choice:
+            self.state.save('console:planned_cloud_model', {
+                'provider':'openrouter',
+                'model': choice,
+                'execution':'disabled',
+                'license':'unverified',
+                'at':datetime.now(timezone.utc).isoformat(),
+            })
+            self.say('Modelo registrado como preferencia FUTURA. Nenhuma chamada de inferencia.')
 
     def run(self):
         """Explicit menu only; no model actions until the user chooses them."""
@@ -359,7 +381,8 @@ class Hub:
                     elif choice == '10':
                         self.cloud()
                 except (OSError, ValueError, KeyError, TypeError,
-                        self.online.CatalogError, self.registry.RegistryError) as exc:
+                        self.online.CatalogError, self.registry.RegistryError,
+                        self.cloud_source.CloudCatalogError) as exc:
                     self.say('Operacao nao concluida: ' + type(exc).__name__
                              + '. Nenhum fallback cloud sera usado.')
         except (EOFError, KeyboardInterrupt):
