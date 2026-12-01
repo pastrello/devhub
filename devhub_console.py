@@ -76,7 +76,8 @@ class Hub:
         self.output = output
         self.color = getattr(sys.stdout, 'isatty', lambda: False)() and not os.getenv('NO_COLOR')
         self.width = min(116, max(66, shutil.get_terminal_size((94, 24)).columns))
-        self.selected = None
+        saved = self.state.snapshot('console:selected_model')
+        self.selected = saved.get('model') if isinstance(saved, dict) and isinstance(saved.get('model'), str) else None
 
     def say(self, text=''):
         self.output(text)
