@@ -290,21 +290,44 @@ class Hub:
             self.state.save('console:selected_model', {'model': None,
                 'execution':'local_only'})
 
+    def suggest_for_prompt(self, prompt):
+        """Conservative transparent categorization, not an ML quality benchmark."""
+        low = prompt.casefold()
+        categories = (
+            ('coding', ('python', 'rust', 'sql', 'postgres', 'codigo',
+                        'código', 'função', 'funcao', 'programar',
+                        'bug', 'refator', 'script', 'compilar')),
+            ('reasoning', ('matemática', 'matematica', 'raciocínio',
+                           'raciocinio', 'demonstre', 'lógica', 'logica')),
+        )
+        task = next((kind for kind, terms in categories
+                     if any(term in low for term in terms)), 'general')
+        available = {m['name'] for m in self.safe_inventory()}
+        candidates = self.engines.search_models(task=task, installed=available)
+        local = [m['tag'] for m in candidates if m['installed']
+                 and self.engines.valid_local_tag(m['tag'])]
+        return (sorted(local)[0] if local else None, task)
+
     def prompt_local(self):
         self.heading('Enviar prompt a um modelo LOCAL')
         if not self.local_endpoint():
             self.say('BLOQUEADO: somente Ollama em HTTP loopback; sem fallback cloud.')
             return
-        selected = self.selected
-        if not selected:
-            self.say('Primeiro escolha um modelo no item 8.')
-            return
-        if selected not in {m['name'] for m in self.safe_inventory()}:
-            self.say('Modelo selecionado nao esta mais instalado. Nenhuma inferencia.')
-            return
         prompt = self.prompt('Prompt curto (max. 2048 caracteres, sem segredos): ')
         if not prompt or len(prompt) > MAX_PROMPT:
             self.say('Prompt vazio ou acima do limite; nao enviado.')
+            return
+        selected = self.selected
+        routing_task = 'manual'
+        if not selected:
+            selected, routing_task = self.suggest_for_prompt(prompt)
+            if not selected:
+                self.say('Nenhum modelo local compativel na lista curada. Selecione no item 8.')
+                return
+            self.say(f'SUGESTAO AUTOMATICA: {selected} | categoria {routing_task}')
+            self.say('A escolha e heuristica por palavras, nao um benchmark de qualidade.')
+        if selected not in {m['name'] for m in self.safe_inventory()}:
+            self.say('Modelo selecionado nao esta mais instalado. Nenhuma inferencia.')
             return
         if self.prompt(f'Confirma inferencia LOCAL em {selected}? [SIM]: ') != 'SIM':
             self.say('Cancelado; nada enviado.')
@@ -319,6 +342,7 @@ class Hub:
             'model': selected, 'at': datetime.now(timezone.utc).isoformat(),
             'prompt_sha256': hashlib.sha256(prompt.encode()).hexdigest(),
             'response_chars': len(response), 'mode': 'local_only',
+            'route': routing_task,
         })
         self.say('Historico: metadados e hash do prompt; conteudo nao persistido.')
 
