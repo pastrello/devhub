@@ -202,6 +202,41 @@ class InteractiveHubTests(unittest.TestCase):
             self.assertEqual(self.ollama.download_calls, [])
             state.db.close()
 
+    def test_real_manage_install_rechecks_approved_manifest(self):
+        # No real network: confirms the console's adapter keeps all
+        # original preflight, manifest recheck and explicit approval gates.
+        with tempfile.TemporaryDirectory() as root:
+            state = devhub.State(Path(root))
+            manifest = {
+                'model':'qwen3:4b',
+                'url':'https://registry.ollama.ai/v2/library/qwen3/manifests/4b',
+                'total_bytes':3000000000,
+                'manifest_sha256':'b'*64,
+            }
+            planned = {
+                'status':'ready_for_review', 'model':'qwen3:4b',
+                'manifest':manifest,
+                'disk':{'path':'/var/lib','free_bytes':50000000000,
+                        'enough_by_estimate':True},
+                'created_at': datetime.now(timezone.utc).isoformat(),
+            }
+            choices=iter(['1','','LI A LICENCA','BAIXAR qwen3:4b'])
+            operator=hub.Hub(self.ollama,state,self.engines,self.online,
+                             self.registry,devhub.manage,
+                             input_fn=lambda _:next(choices),
+                             output=self.printed.append)
+            with patch('devhub.rg.preflight',return_value=planned), \
+                 patch('devhub.rg.fetch_manifest',return_value=manifest) as fetch, \
+                 patch('devhub.rg.storage_probe',return_value={
+                     'path':'/var/lib','enough_by_estimate':True}) as disk:
+                operator.download()
+            self.assertEqual(self.ollama.download_calls,['qwen3:4b'])
+            fetch.assert_called_once_with('qwen3:4b')
+            disk.assert_called_once()
+            self.assertIn('Resultado do download: success',
+                          '\n'.join(self.printed))
+            state.db.close()
+
     def test_download_cancellation_before_preflight(self):
         self.make(['0']).download()
         self.assertEqual(self.manager_calls,[])
