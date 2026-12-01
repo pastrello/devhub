@@ -227,3 +227,8 @@ Branch experimental `feat/operator-console-0.2.0-lab` a partir de `feat/task-san
 ### CI da Central de Modelos 0.2.0-lab
 
 GitHub Actions **#351 / ID 46719452925** concluiu com **199 testes OK** em Python 3.12 no Ubuntu runner, abrangendo **25 testes do console do operador e 7 testes do catálogo cloud gratuito read-only**, além da regressão completa existente. Validação de sintaxe Bash também aprovada. A implementação de menu e fluxo de gerenciamento ainda aguarda teste humano em TTY real do IA-01; nenhum download, deleção ou chamada à API cloud foi feito pelos testes do CI. PR #14 segue draft.
+
+
+### Central de Modelos 0.2.0-lab — CI final candidato (01/12/2026)
+
+GitHub Actions #366 / 46720053205: **203 testes OK** (29 novos do menu de operador, 7 novos da API cloud read-only). Testes reais da integração do console com `devhub.manage` foram adicionados após detectar e corrigir a ausência de `cmd='models'` no despacho de preflight/install/delete. `docs/evidence/2026-12-01-operator-console-ci.md` documenta o teste e as limitações. Menu pronto para **testes manuais sem instalação** no IA-01; cloud ainda somente metadados, não inferência. Não promover PR #14 antes de smoke real, revisão de UI e política de segredos/cloud.
