@@ -280,3 +280,10 @@ Não solicitar novos LXCs, GPU extra ou alteração Proxmox enquanto houver some
 - [ ] Criar conectores adicionais só após avaliar custo-benefício e estabilidade das APIs.
 - [ ] Cloud open models somente com política de dados, cofres de credenciais e orçamento explícito; modelos pagos permanecem desativados.
 - [ ] Integrar Scout ao orquestrador: roteamento de tarefas, validação de resultados e revisão multiagente, mantendo o bloqueio de oracle para código não confiável.
+
+
+### Marco de CI AI Scout
+
+- [x] GitHub Actions #394: **223 testes OK**, dos quais 20 para AI Scout, sem regressões.
+- [ ] Smoke IA-01 de `models research --offline` e consulta pública oficial às fontes aprovadas.
+- [ ] Confirmar que respostas externas com esquema diferente da expectativa são reportadas, sem falsa recomendação.
