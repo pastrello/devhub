@@ -264,3 +264,19 @@ Não solicitar novos LXCs, GPU extra ou alteração Proxmox enquanto houver some
 - [ ] Seguir com modelos locais e cloud abertos; preparar conectores pagos sem habilitar execução, credenciais nem orçamento além de US$ 0.
 - [ ] AI Scout é parte da arquitetura maior de orquestração multiagente, não um desvio do objetivo original.
 - [x] Especificação da próxima fase em `docs/ai-driven-model-discovery.md`, incluindo produto, segurança e critérios de aceite.
+
+
+### AI Scout 0.2.1-lab — pesquisa automática com política verificável
+
+- [x] Escolha arquitetural: IA interpreta objetivo em JSON restrito; consultas e políticas são determinísticas; sem agente de scraping genérico.
+- [x] Comando `models research`, modo offline, seleção de fontes aprovadas e estado SQLite sem objetivo textual.
+- [x] Consulta de Hugging Face, ModelScope OpenAPI oficial, OpenRouter `:free` somente metadados e inventário local Ollama.
+- [x] `--scout-model` autorizado em HTTP loopback, sem credenciais/uso cloud; retorno JSON restrito e fallback determinístico.
+- [x] `--leads-file` com formato versionado de pistas criadas por ChatGPT, sem requisições para URLs fornecidas pela IA.
+- [x] Opção 11 da Central de Modelos para pesquisa automática por objetivo, sem precisar de nomes de modelos.
+- [x] Testes automatizados de interfaces, privacidade, validação de dados, proveniência e fail-closed.
+- [ ] Validar consultas oficiais ao vivo no IA-01, inclusive o esquema ModelScope e possíveis limitações de rede.
+- [ ] Enriquecer licença com verificação de arquivos de modelo, dimensionamento quantizado e benchmarks locais.
+- [ ] Criar conectores adicionais só após avaliar custo-benefício e estabilidade das APIs.
+- [ ] Cloud open models somente com política de dados, cofres de credenciais e orçamento explícito; modelos pagos permanecem desativados.
+- [ ] Integrar Scout ao orquestrador: roteamento de tarefas, validação de resultados e revisão multiagente, mantendo o bloqueio de oracle para código não confiável.
