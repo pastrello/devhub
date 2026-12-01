@@ -243,3 +243,11 @@ Não solicitar novos LXCs, GPU extra ou alteração Proxmox enquanto houver some
 - [ ] 0.2.3: integração opt-in de modelos pagos/assinaturas oficiais e APIs pagas, quotas por projeto e custo zero como padrão.
 - [ ] 0.3: roteador por capacidade, qualidade, velocidade, latência, privacidade e custo, com explicação do motivo e override humano.
 - [ ] 0.4: painel web e workers remotos autenticados, após maturação de segurança. Documento: `docs/operator-console-0.2.0.md`.
+
+
+### Evidência CI Console
+
+- [x] GitHub Actions #351, **199 testes OK**, 25 testes `test_operator_console` e 7 testes `test_cloud_catalog`.
+- [ ] Operador testar menu, listagem, recomendações, seleção e prompt local com IA-01 em um `--state` separado.
+- [ ] Operador validar preflight e escolher se autoriza download real de um modelo novo; não fazer download automaticamente.
+- [ ] Testar pesquisa cloud com token livre apenas para metadados; inferência cloud continua desativada até nova autorização/implementação.
